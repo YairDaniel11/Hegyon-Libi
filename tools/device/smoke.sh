@@ -160,6 +160,8 @@ baladi() {
   item page:look 3; see 92-baladi-look; item x:tefilat_haderech 3; texts | head -4; item x:birkat_hamazon 3; texts | head -4
   $A shell date -s 20261225.200000 >/dev/null; setp nusach=teiman_baladi; key 10 5; echo "  ליל שבת:"; texts | head -5
   $A shell date -s 20261226.140000 >/dev/null; setp nusach=teiman_baladi; key 9 5; echo "  מנחה of שבת, missing:"; texts | head -5
+  $A shell date -s 20270208.090000 >/dev/null; setp nusach=teiman_baladi; key 8 5; key 12 3; echo "  ראש חודש, the parts of שחרית:"; for i in 1 2 3 4 5; do texts | grep "הלל\|מוסף\|תורה\|תתקבל"; key 20 1; key 20 1; key 20 1; key 20 1; key 20 1; key 20 1; key 20 1; key 20 1; done | awk '!x[$0]++'; see 93-baladi-parts
+  $A shell date -s 20270502.210000 >/dev/null; setp nusach=teiman_baladi; item omer 4; echo "  ספירת העומר:"; texts | head -9; see 94-baladi-omer; item x:havdala 3; texts | head -4
   $A shell date -s "$now" >/dev/null; setp
 }
 if [ "${SMOKE:-full}" = short ]; then

@@ -43,21 +43,35 @@ class BaladiTest {
 
     @Test fun mondayAndThursday() {
         // 28 and 31 December 2026
-        check(shown("shacharit", flags(2026, 12, 28)), "תחינה לשני", "יי איה חסדיך", "והוא רחום", "קריאת התורה", "הטקסט חסר במקור", no = listOf("תחינה לחמישי"))
+        check(shown("shacharit", flags(2026, 12, 28)), "תחינה לשני", "יי איה חסדיך", "והוא רחום", "קריאת התורה", "אל ארך אפים", "ויהי בנסע הארן", "אשר בחר בנו מכל העמים",
+            "שובה למעונך", no = listOf("תחינה לחמישי", "הטקסט חסר במקור", "יהי יי אלהינו עמנו", "תפילת מוסף"))
         check(shown("shacharit", flags(2026, 12, 31)), "תחינה לחמישי", "יי שארית פליטת אריאל", no = listOf("תחינה לשני"))
     }
 
     @Test fun additionsOfTheDay() {
         // ראש חודש שבט (a Shabbat) is no weekday; ראש חודש אדר א': 7 and 8 February 2027
         val rc = flags(2027, 2, 8)
-        check(shown("shacharit", rc), "יעלה ויבוא", "ביום ראש החדש הזה", "כאן אומרים הלל", "תפילת מוסף חסרה", "לראש חודש",
-            no = listOf("חג המצות", "חג הסכות", "תחנונים", "ואנחנו לא נדע"))
+        check(shown("shacharit", rc), "יעלה ויבוא", "ביום ראש החדש הזה", "קריאת ההלל בדילוג", "תפילת מוסף לראש חודש", "כתר יתנו לך", "ראשי חדשים לעמך",
+            "לראש חודש", "יהי יי אלהינו עמנו", no = listOf("חג המצות", "חג הסכות", "תחנונים", "ואנחנו לא נדע", "חסר במקור", "לגמור את ההלל", "לולב", "אתה בחרתנו", "מתתיה", "לא לנו יי", "אל ארך אפים"))
+        inOrder(shown("shacharit", rc), "קריאת ההלל בדילוג", "תתקבל צלותכון", "הוצאת ספר תורה", "קריאת התורה", "הכנסת ספר תורה", "סדר היום", "שיר של יום",
+            "תפילת מוסף לראש חודש", "תתקבל צלותכון", "פטום הקטורת")
         check(shown("maariv", rc), "שער הרחמים", "ברכי נפשי", "ביום ראש החדש הזה")
         // חול המועד
         check(shown("mincha", flags(2027, 4, 25)), "ביום מועד חג המצות הזה", "מוריד הטל", no = listOf("חג הסכות", "ראש החדש"))
         check(shown("mincha", flags(2027, 10, 19)), "ביום מועד חג הסכות הזה", "מוריד הטל", no = listOf("חג המצות"))
+        // the הלל and the מוסף of חול המועד: all of the הלל with the לולב in סוכות, and a part of it in פסח
+        val sukkot = shown("shacharit", flags(2027, 10, 19))
+        check(sukkot, "על נטילת לולב", "לגמור את ההלל", "מנענעים הלולב", "לא לנו יי", "יהללוך יי אלהינו", "תפילת מוסף לחול המועד סוכות", "אתה בחרתנו", "זמן שמחתנו",
+            "מוריד הטל", no = listOf("בדילוג", "זמן חרותנו", "ראשי חדשים", "תפילת מוסף לראש", "תפילת מוסף לחול המועד פסח", "חסר במקור"))
+        inOrder(sukkot, "על נטילת לולב", "לגמור את ההלל", "חצי קדיש", "הוצאת ספר תורה", "סדר היום", "חצי קדיש", "תפילת מוסף", "קדיש תתקבל")
+        check(shown("shacharit", flags(2027, 4, 25)), "קריאת ההלל בדילוג", "תפילת מוסף לחול המועד פסח", "אתה בחרתנו", "זמן חרותנו",
+            no = listOf("לולב", "זמן שמחתנו", "מועד חג הסכות", "לגמור את ההלל", "ראשי חדשים", "חסר במקור"))
+        // ראש חודש טבת, 31 December 2027, in חנוכה: על הנסים also in מוסף
+        val tevet = shown("shacharit", flags(2027, 12, 31))
+        check(tevet, "לגמור את ההלל", "ראשי חדשים לעמך", no = listOf("לולב", "בדילוג", "חסר במקור"))
+        assertEquals(2, Regex("בימי מתתיה").findAll(tevet).count())
         // חנוכה and פורים
-        check(shown("shacharit", flags(2027, 12, 28)), "בימי מתתיה", "לחנוכה", "מזמור שיר חנכת הבית", no = listOf("מרדכי ואסתר", "תחנונים"))
+        check(shown("shacharit", flags(2027, 12, 28)), "בימי מתתיה", "לחנוכה", "מזמור שיר חנכת הבית", "לגמור את ההלל", no = listOf("מרדכי ואסתר", "תחנונים", "לולב", "תפילת מוסף", "חסר במקור"))
         check(shown("shacharit", flags(2027, 3, 23)), "בימי מרדכי ואסתר", "לתעניות ולפורים", no = listOf("מתתיה", "לתענית אסתר"))
     }
 
@@ -85,7 +99,46 @@ class BaladiTest {
         check(shown("mincha", f), "אבינו מלכנו חטאנו לפניך")
     }
 
-    @Test fun afterShabbat() = check(shown("maariv", flags(2026, 12, 27)), "ואתה הבדלת בין קדש לחול")
+    /** That each is there, and after the one before it. */
+    private fun inOrder(s: String, vararg x: String) {
+        var from = 0
+        for (k in x) {
+            val at = s.indexOf(Text.plain(k), from)
+            assertTrue("not in its place: $k", at >= 0)
+            from = at + 1
+        }
+    }
+
+    @Test fun afterShabbat() {
+        val s = shown("maariv", flags(2026, 12, 27))
+        check(s, "ואתה הבדלת בין קדש לחול", "סדר מוצאי שבת", "ישב בסתר עליון", "ומקבלין דין מדין")
+        inOrder(s, "המברך את עמו ישראל בשלום", "נעם אדני אלהינו עלינו", "ישב בסתר", "ואתה קדוש", "למנצח על הגתית")
+        check(shown("maariv", flags(2026, 12, 23)), no = listOf("סדר מוצאי שבת", "נעם אדני אלהינו עלינו"))
+    }
+
+    @Test fun omer() {
+        // the night of 2 May 2027 is of 25 בניסן: ten days
+        for (d in 1..49) {
+            val page = lib.segs("omer/$n/$d")!!.map { Text.plain(it.text) }
+            assertEquals("$d", 1, page.count { it.startsWith("האידנא") })
+            assertTrue("$d", page.any { "וצונו על ספירת העמר" in it })
+            val weeks = listOf("", "חד שבועא", "תרין שבועי", "תלתא שבועי", "ארבעא שבועי", "חמשא שבועי", "שתא שבועי", "שבעא שבועי שלמי")[d / 7]
+            val rest = listOf("", "חד יומא", "תרין יומי", "תלתא יומי", "ארבעא יומי", "חמשא יומי", "שתא יומי")[d % 7]
+            val count = page.first { it.startsWith("האידנא") }
+            if (d > 6) assertTrue("$d $count", count.substringAfter("דאנון ").let { it.startsWith(weeks) && (if (rest.isEmpty()) it.trim(':', ' ') == weeks else rest in it) })
+        }
+        val f = flags(2027, 5, 3)
+        assertTrue(f.omerDay in 1..49)
+        val s = shown("maariv", f)
+        val count = lib.segs("omer/$n/${f.omerDay}")!!.map { Text.plain(it.text) }.first { it.startsWith("האידנא") }
+        inOrder(s, "המברך את עמו ישראל בשלום", "וצונו על ספירת העמר", count, "הרחמן יחזיר", "למנצח על הגתית")
+        services.countOmer = false
+        try {
+            check(shown("maariv", f), "כאן סופרים את העומר", no = listOf(count))
+        } finally {
+            services.countOmer = true
+        }
+    }
 
     @Test fun withoutTen() {
         for (day in listOf(flags(2026, 12, 23, false), flags(2027, 3, 22, false), flags(2026, 12, 28, false))) for (s in listOf("shacharit", "mincha", "maariv")) {
@@ -93,6 +146,8 @@ class BaladiTest {
             check(t, "נאמר", no = listOf("יתגדל ויתקדש", "ברכו את יי המברך", "נקדישך ונעריצך", "ברוך אל ההודאות", "הכהנים אומרים בלחש", "העונה בעת צרה",
                 "עליכון ועלנא", "ויענו הקהל והוא עמהם"))
         }
+        val rc = shown("shacharit", flags(2027, 2, 8, false))
+        check(rc, "תפילת מוסף לראש חודש", "ראשי חדשים לעמך", "קריאת ההלל בדילוג", no = listOf("כתר יתנו לך", "ברוך אל ההודאות", "וזאת התורה אשר שם משה לפני בני ישראל", "ואחר הקריאה מברך", "יתגדל ויתקדש", "והכהנים מברכים"))
         // what is said alone stays
         check(shown("shacharit", flags(2027, 3, 22, false)), "עננו יי אלהינו ביום צום", "ובא לציון גואל", "עשה שלום במרומיו", "מודים אנחנו לך")
     }
@@ -135,10 +190,10 @@ class BaladiTest {
         }
         assertEquals("the three other rites are as they were", "ashkenaz", extras.nusachFor(extras.item("vayiten_lecha")!!, "edot_mizrach"))
         fun meal(f: DayFlags) = extras.render("birkat_hamazon", n, f)!!.items.joinToString("\n") { Text.plain(it.lines.joinToString(" ")) }
-        check(meal(f), "הזן את העולם כלו", "רצה והחליצנו", no = listOf("מתתיה", "יעלה ויבא", "פורים"))
+        check(meal(f), "הזן את העולם כלו", "רצה והחליצנו", no = listOf("מתתיה", "יעלה ויבא", "מרדכי"))
         check(meal(flags(2027, 12, 28)), "מתתיה")
         check(meal(flags(2027, 2, 8)), "יעלה ויבא")
-        check(meal(flags(2027, 3, 23)), "על הנסים של פורים", no = listOf("מתתיה"))
+        check(meal(flags(2027, 3, 23)), "על הנסים", "בימי מרדכי ואסתר", no = listOf("מתתיה", "על הנסים של פורים"))
     }
 
     /** The blessings of the עמידה are each a passage of its own, as in the other rites. */

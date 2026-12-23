@@ -47,8 +47,16 @@ class Services(private val lib: Library) {
         val high = f.has("rosh_hashanah") || f.has("yom_kippur")
         val kind = if (high) "yomtov" else route
         val name = if (kind == "weekday" && service == "maariv") "arvit" else service
-        val segs = lib.segs("$kind/$nusach/$name")?.takeIf { it.isNotEmpty() } ?: return Rites.missing(nusach)
+        var segs = lib.segs("$kind/$nusach/$name")?.takeIf { it.isNotEmpty() } ?: return Rites.missing(nusach)
+        if (name == "arvit" && countOmer && f.omerDay > 0 && f.has("omer_period")) segs = withOmer(nusach, segs, f.omerDay)
         return renderSegs(segs, f, if (kind == "weekday") name else null)
+    }
+
+    /** The page of ספירת העומר of the night, in the place that the prayer keeps for it. */
+    private fun withOmer(nusach: String, segs: List<Seg>, day: Int): List<Seg> {
+        val at = segs.indexOfFirst { it.kind == 'i' && "omer" in it.cond }
+        val page = lib.segs("omer/$nusach/$day") ?: return segs
+        return if (at < 0) segs else segs.subList(0, at) + page + segs.subList(at + 1, segs.size)
     }
 
     // ---------- סליחות (נוסח אשכנז) ----------
@@ -288,6 +296,7 @@ class Services(private val lib: Library) {
             "musaf" -> has("musaf_day")
             "noMusaf" -> !has("musaf_day")
             "rh" -> has("rosh_chodesh")
+            "noRh" -> !has("rosh_chodesh")
             "tishaaBeav", "tishaaBeavFire", "fire" -> has("tisha_beav")
             "noTishaaBeav" -> !has("tisha_beav")
             "taanit", "vaanenu" -> has("fast_day")
@@ -311,6 +320,7 @@ class Services(private val lib: Library) {
             "omer" -> has("omer_period")
             "fullHallel" -> has("full_hallel")
             "hallel" -> has("full_hallel") || has("half_hallel")
+            "halfHallel" -> has("half_hallel") && !has("full_hallel")
             "tora" -> has("kriat_hatorah")
             "noTora" -> !has("kriat_hatorah")
             "monThu" -> has("monday_thursday")

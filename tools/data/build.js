@@ -61,6 +61,47 @@ const BALADI = 'teiman_baladi', baladi = {};
       });
   }
 })('');
+
+// What Wikisource lacks, from the תכלאל of "אור ההלכה", by its permission: tools/data/tichlal/README.md.
+// weekday/x.y.txt goes into the prayer weekday/x, in the place where the source says that y is missing.
+{
+  const root = path.join(__dirname, 'tichlal/texts');
+  const kinds = { h: 'header', i: 'instruction', s: 'special', w: 'winter', u: 'summer', t: 'text' };
+  const read = p => fs.readFileSync(path.join(root, p + '.txt'), 'utf8').split('\n').filter(l => l).map(l => {
+    const [head, text] = l.split('\t');
+    return { kind: kinds[head[0]], cond: head.slice(1).split(',').filter(t => t), text };
+  });
+  const tagged = (s, t) => ({ ...s, cond: s.cond.concat(t) });
+  const at = (segs, kind, cond, text) => {
+    const ix = segs.map((s, i) => i).filter(i => segs[i].kind === kind && segs[i].cond.join() === cond && segs[i].text.startsWith(text));
+    if (ix.length !== 1) throw new Error(`tichlal: ${ix.length} places for ${text}`);
+    return ix[0];
+  };
+  const day = baladi[`weekday/${BALADI}/shacharit`], night = baladi[`weekday/${BALADI}/arvit`], meal = baladi[`extras/birkat_hamazon/${BALADI}`];
+  let i = at(day, 'header', '', 'קדיש תתקבל');
+  const titkabal = day.slice(i, i + 5);
+  if (day[i + 5].text !== 'פטום הקטורת') throw new Error('tichlal: קדיש תתקבל');
+  day.splice(i, 0, ...read('weekday/shacharit.musaf'));
+  day.splice(at(day, 'instruction', 'musaf', 'תפילת מוסף חסרה'), 1);
+  i = at(day, 'header', 'tora', 'קריאת התורה');
+  if (!day[i + 1].text.startsWith('הטקסט חסר')) throw new Error('tichlal: קריאת התורה');
+  day.splice(i, 2, ...read('weekday/shacharit.tora'));
+  i = at(day, 'instruction', 'hallel', 'כאן אומרים הלל');
+  if (day[i + 1].text !== 'חצי קדיש') throw new Error('tichlal: הלל');
+  // on ראש חודש the הלל ends with קדיש תתקבל, and there is no חצי קדיש in this place
+  day.splice(i, 3, ...read('weekday/shacharit.hallel'), ...titkabal.map(s => tagged(s, 'rh')),
+    tagged(day[i + 1], 'noRh'), tagged(day[i + 2], 'noRh'));
+  i = at(night, 'instruction', 'omer', 'ספירת העומר');
+  // Services.renderPartial puts the page of the night here
+  night[i] = { kind: 'instruction', cond: ['omer'], text: 'כאן סופרים את העומר. הברכה והספירה של הלילה בדף "ספירת העומר".' };
+  night.splice(i, 0, ...read('weekday/arvit.motzash'));
+  meal.splice(at(meal, 'instruction', 'purim', 'על הנסים של פורים'), 1, ...read('extras/birkat_hamazon.purim'));
+  for (const x of ['havdala', 'tefilat_haderech', 'borei_nefashot']) {
+    if (baladi[`extras/${x}/${BALADI}`]) throw new Error('tichlal: ' + x);
+    baladi[`extras/${x}/${BALADI}`] = read('extras/' + x);
+  }
+  for (let d = 1; d <= 49; d++) baladi[`omer/${BALADI}/${d}`] = read('omer/' + d);
+}
 const S = ctx.SiduronServices, C = ctx.SiduronCalendar, E = ctx.SiduronExtras;
 
 function mkdir(p) { fs.mkdirSync(p, { recursive: true }); }
