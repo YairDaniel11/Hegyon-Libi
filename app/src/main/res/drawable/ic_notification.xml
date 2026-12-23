@@ -1,0 +1,8 @@
+<!-- A heart over an open book, as in the app's icon, in one color for the status bar -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M2.5,8.5V18C7,18 10,18.8 12,21C14,18.8 17,18 21.5,18V8.5" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,16C10.500,13 6.500,11.500 6.500,7.500C6.500,5 8.300,3.500 10,3.500C11,3.500 11.700,4.100 12,5C12.300,4.100 13,3.500 14,3.500C15.700,3.500 17.500,5 17.500,7.500C17.500,11.500 13.500,13 12,16Z" />
+</vector>

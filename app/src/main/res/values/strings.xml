@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">הגיון ליבי</string>
+    <string name="widget_now">תפילה עכשיו</string>
+    <string name="widget_birkat">ברכת המזון</string>
+    <string name="widget_aleinu">עלינו לשבח</string>
+    <string name="widget_asher">אשר יצר</string>
+    <string name="widget_haderech">תפילת הדרך</string>
+    <string name="widget_zmanim">זמני היום</string>
+    <string name="widget_tehillim">תהילים יומי</string>
+    <string name="widget_date">תאריך עברי ופרשה</string>
+    <string name="widget_omer">ספירת העומר</string>
+    <string name="widget_choice">תפילה לבחירה</string>
+</resources>

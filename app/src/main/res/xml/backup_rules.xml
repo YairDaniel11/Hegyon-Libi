@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 6 to 11: the names of the sick stay on the phone -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="sick.xml" />
+</full-backup-content>

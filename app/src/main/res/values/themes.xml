@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 4.4: Holo. Colors of the pages themselves are set in code (Themes.kt). -->
+    <style name="Theme.Hegyon" parent="android:Theme.Holo.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+    <color name="bg">#FFFBF5</color>
+</resources>

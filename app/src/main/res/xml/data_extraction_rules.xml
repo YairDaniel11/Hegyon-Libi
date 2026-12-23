@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and up: the names of the sick are not copied to the cloud -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="sick.xml" />
+    </cloud-backup>
+</data-extraction-rules>

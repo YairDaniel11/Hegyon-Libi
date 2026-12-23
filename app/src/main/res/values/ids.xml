@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- what a press on a view does, and what kind of view it is (ui/Ui.kt, ui/Morph.kt) -->
+    <item name="act" type="id" />
+    <item name="kind" type="id" />
+</resources>
