@@ -6,6 +6,7 @@ build/
 .DS_Store
 /captures
 *.keystore
+!debug.keystore
 *.jks
 *.p12
 .kotlin/

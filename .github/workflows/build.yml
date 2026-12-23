@@ -34,28 +34,15 @@ jobs:
         run: tools/subset-fonts.sh
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --console=plain
-      # The app's own key, from the repository's secrets: SIGNING_KEYSTORE (the key file in base64) and
-      # SIGNING_PASSWORD. Without them the build goes on with a debug key and says so. Neither is ever printed.
-      - name: Signing key
-        id: key
-        env:
-          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
-          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-        run: bash tools/signing-key.sh
       # lint runs on release builds and fails on calls to APIs newer than Android 4.4
       - name: Build APK
-        env:
-          SIGNING_KEYSTORE_FILE: ${{ steps.key.outputs.file }}
-          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: ./gradlew assembleRelease --console=plain
-      - name: Remove the key file
-        if: always()
-        run: rm -f "$RUNNER_TEMP/app.keystore"
-      # the fingerprint of the certificate is public: it is in every APK
+      # always the certificate of debug.keystore, or the APK would not install over the one before
       - name: Who signed the APK
         run: |
           APKSIGNER=$(ls -d $ANDROID_HOME/build-tools/*/apksigner | tail -1)
-          $APKSIGNER verify --min-sdk-version 19 --print-certs app/build/outputs/apk/release/app-release.apk
+          $APKSIGNER verify --min-sdk-version 19 --print-certs app/build/outputs/apk/release/app-release.apk | tee signer.txt
+          grep -q "SHA-256 digest: 9a8cbe548d2641732a715a78bf030716e894aaeb309cb76944994c1077b7343a" signer.txt
       # what the launcher gets as the app's icon on each Android version (PNG below 8.0)
       - name: Icon in the APK
         run: |
@@ -70,6 +57,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download -p hegyon-libi.apk -O old.apk || echo "no version is out yet"
+      # the last version of אמרי פי, to check that the two apps stand side by side
+      - name: אמרי פי 1.2
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v1.2 -R YairDaniel11/Imrei-Pi -p imrei-pi.apk -O imrei.apk
       # The APK is not kept as an artifact of the run: the repository is public, and so are its artifacts.
       # Only when started by hand ("Run workflow"): a private draft
       # release with the APK, visible only to the repository's owner. A push builds and tests
@@ -79,12 +72,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
-          SIGNED: ${{ steps.key.outputs.file != '' }}
         run: |
-          if [ "$SIGNED" != true ]; then
-            echo "::error title=אין מפתח חתימה::לא נוצרה גרסה. צריך להוסיף את הסודות SIGNING_KEYSTORE ו-SIGNING_PASSWORD בהגדרות המאגר."
-            exit 1
-          fi
           cp app/build/outputs/apk/release/app-release.apk hegyon-libi.apk
           VERSION=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"(.*)".*/\1/')
           TAG="v$VERSION"

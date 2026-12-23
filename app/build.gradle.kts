@@ -18,18 +18,14 @@ android {
         vectorDrawables.generatedDensities("mdpi", "hdpi", "xhdpi", "xxhdpi")
     }
 
-    // The app's own key is not in the repository: GitHub Actions writes it to a file from a secret (build.yml).
-    // Without it, as on another computer or in a fork, the APK is signed with that machine's debug key: it can be
-    // tried, but it does not install over the real app.
-    val ownKey = System.getenv("SIGNING_KEYSTORE_FILE")?.let { File(it) }?.takeIf { it.isFile }
-    if (ownKey == null) logger.warn("No signing key: this APK gets a debug key. It is for trying only, and does not install over the real app.")
     signingConfigs {
-        if (ownKey != null) create("own") {
-            storeFile = ownKey
-            storeType = "pkcs12"
-            storePassword = System.getenv("SIGNING_PASSWORD")
-            keyAlias = "hegyonlibi"
-            keyPassword = System.getenv("SIGNING_PASSWORD")
+        // One fixed key, in the repository, the same as of אמרי פי: every build installs over the one before.
+        // It is public, so the signature does not tell who built an APK.
+        getByName("debug") {
+            storeFile = rootProject.file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
         }
     }
 
@@ -38,7 +34,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("own") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
