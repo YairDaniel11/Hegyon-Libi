@@ -96,7 +96,7 @@ const BALADI = 'teiman_baladi', baladi = {};
   night[i] = { kind: 'instruction', cond: ['omer'], text: 'כאן סופרים את העומר. הברכה והספירה של הלילה בדף "ספירת העומר".' };
   night.splice(i, 0, ...read('weekday/arvit.motzash'));
   meal.splice(at(meal, 'instruction', 'purim', 'על הנסים של פורים'), 1, ...read('extras/birkat_hamazon.purim'));
-  for (const x of ['havdala', 'tefilat_haderech', 'borei_nefashot']) {
+  for (const x of ['havdala', 'tefilat_haderech', 'borei_nefashot', 'brit_milah', 'kinot_tisha_beav']) {
     if (baladi[`extras/${x}/${BALADI}`]) throw new Error('tichlal: ' + x);
     baladi[`extras/${x}/${BALADI}`] = read('extras/' + x);
   }

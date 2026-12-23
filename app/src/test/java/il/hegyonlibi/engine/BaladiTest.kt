@@ -188,6 +188,9 @@ class BaladiTest {
             assertEquals(x.id, !own, first.startsWith("נוסח תימן בלדי לא נמצא במקור"))
             assertEquals(x.id, r.sections.size, r.nav.size)
         }
+        fun page(id: String) = extras.render(id, n, f)!!.items.joinToString("\n") { Text.plain(it.lines.joinToString(" ")) }
+        inOrder(page("brit_milah"), "זה כסא לאליהו", "על המילה", "להכניסו בבריתו", "בוא בברית", "בורא פרי הגפן", "כורת הברית", "ואלהי אבותינו, קים", "דעתיד לחדתא")
+        inOrder(page("kinot_tisha_beav"), "למי אבכה", "מה נשתנה הלילה הזה", "אז בבית שביינו", "עורה נא ימינך", "וארץ שפל רומי", "צאתי מירושלים", "נחשבנו כצאן טבחה", "אלה אזכרה", "אללי לי")
         assertEquals("the three other rites are as they were", "ashkenaz", extras.nusachFor(extras.item("vayiten_lecha")!!, "edot_mizrach"))
         fun meal(f: DayFlags) = extras.render("birkat_hamazon", n, f)!!.items.joinToString("\n") { Text.plain(it.lines.joinToString(" ")) }
         check(meal(f), "הזן את העולם כלו", "רצה והחליצנו", no = listOf("מתתיה", "יעלה ויבא", "מרדכי"))

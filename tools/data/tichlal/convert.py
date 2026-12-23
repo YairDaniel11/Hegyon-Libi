@@ -206,7 +206,39 @@ seg('extras/birkat_hamazon.purim', 'i', 'purim', 'לפורים')
 seg('extras/birkat_hamazon.purim', 's', 'purim', p[0])
 seg('extras/birkat_hamazon.purim', 's', 'purim', p[1])
 
-for x in (rh, suk, pes, tora, o, m, c, h, w, b, p):
+# ---------- ברית מילה ----------
+def ends(text, was):
+    """The words that are said, without the instruction in front of them."""
+    assert text.startswith(was), (text, was)
+    return text[len(was):].strip()
+
+
+bm, B = Page('brit-mila'), 'extras/brit_milah'
+HEADS = {3: 'כסא אליהו', 13: 'ברכת המילה', 24: 'קריאת השם', 26: 'ברכות על הכוס', 40: 'הלל לתינוק'}
+SAID = {2, 5, 7, 9, 12, 14, 16, 19, 21, 23, 28, 29, 30, 31, 32, 34, 36, 38, 41, 43, 45, 47, 48, 49, 51}
+for i in range(len(bm.lines)):
+    if i in HEADS:
+        seg(B, 'h', '', HEADS[i])
+    if i in (24, 25):
+        was = ('ואז קורא לו שם בנוסח זה', 'והקהל חוזרים ואומרים')[i - 24]
+        seg(B, 'i', '', was)
+        seg(B, 't', '', ends(bm[i], was))
+    else:
+        seg(B, 't' if i in SAID else 'i', '', bm[i])
+
+# ---------- קינות לתשעה באב ----------
+K = 'extras/kinot_tisha_beav'
+kb, ke, ks = Page('kinot-lifnei-hamegilla'), Page('kinot-erev'), Page('kinot-shacharit')
+# the site has U+200D between the letters of a few words of a psalm; it isn't shown and isn't in old fonts
+for page, head, said_not in (
+        (kb, 'קינות לפני קריאת המגילה', ()),
+        (ke, 'קינות לערב תשעה באב', (0, 14, 17, 20, 22, 24, 27, 28)),
+        (ks, 'קינות לשחרית תשעה באב', (0, 84))):
+    seg(K, 'h', '', head)
+    for i in range(len(page.lines)):
+        seg(K, 'i' if i in said_not else 't', '', page[i].replace('\u200d', ''))
+
+for x in (rh, suk, pes, tora, o, m, c, h, w, b, p, bm, kb, ke, ks):
     x.done()
 
 shutil.rmtree(OUT, ignore_errors=True)
