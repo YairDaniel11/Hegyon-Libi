@@ -43,6 +43,24 @@ for (const [k, v] of Object.entries(chunks)) {
 }
 // dates must come from the plugin's own realm (hebcal checks instanceof Date)
 const mkDate = vm.runInContext('(function (y, m, d) { return new Date(y, m, d, 12); })', ctx);
+// The Yemenite rite (בלדי), from Hebrew Wikisource: tools/data/baladi/README.md. It is not in the
+// plugin, so it is kept apart from its chunks: the golden files are only what the plugin shows.
+const BALADI = 'teiman_baladi', baladi = {};
+(function walk(d) {
+  const root = path.join(__dirname, 'baladi/texts');
+  for (const f of fs.readdirSync(path.join(root, d)).sort()) {
+    const p = path.join(d, f);
+    if (fs.statSync(path.join(root, p)).isDirectory()) { walk(p); continue; }
+    if (!d) continue;
+    const kinds = { h: 'header', i: 'instruction', s: 'special', w: 'winter', u: 'summer', t: 'text' };
+    const id = f.replace(/\.txt$/, '');
+    baladi[d === 'extras' ? `extras/${id}/${BALADI}` : `${d}/${BALADI}/${id}`] =
+      fs.readFileSync(path.join(root, p), 'utf8').split('\n').filter(l => l).map(l => {
+        const [head, text] = l.split('\t');
+        return { kind: kinds[head[0]], cond: head.slice(1).split(',').filter(t => t), text: text.replace(/\u2028/g, '\n') };
+      });
+  }
+})('');
 const S = ctx.SiduronServices, C = ctx.SiduronCalendar, E = ctx.SiduronExtras;
 
 function mkdir(p) { fs.mkdirSync(p, { recursive: true }); }
@@ -99,7 +117,7 @@ function writeSegs(file, segs) {
   mkdir(path.dirname(file));
   fs.writeFileSync(file, lines.join('\n') + '\n');
 }
-for (const [k, v] of Object.entries(chunks)) {
+for (const [k, v] of Object.entries(chunks).concat(Object.entries(baladi))) {
   if (k === 'omer' || k === 'fallback') continue;
   writeSegs(path.join(OUT, 'texts', k + '.txt'), v);
 }
@@ -126,9 +144,10 @@ for (const [k, v] of Object.entries(chunks)) {
 fs.writeFileSync(path.join(OUT, 'verses.txt'), VERSES.verses.map(v => v.text).join('\n') + '\n');
 const items = ctx.SIDURON_CATALOG.extras.items;
 // more than one section: a heading after the beginning
-const parted = k => (chunks[k] || []).some((s, i) => i > 0 && s.kind === 'header');
+const parted = k => (chunks[k] || baladi[k] || []).some((s, i) => i > 0 && s.kind === 'header');
 fs.writeFileSync(path.join(OUT, 'extras.txt'),
-  items.map(it => [it.id, it.title, it.category, it.nusachim.join(','), it.nusachim.filter(n => parted('extras/' + it.id + '/' + n)).join(',')].join('\t')).join('\n') + '\n');
+  items.map(it => [it.id, it.title, it.category, it.nusachim.concat(baladi[`extras/${it.id}/${BALADI}`] ? [BALADI] : [])])
+    .map(([id, title, category, nus]) => [id, title, category, nus.join(','), nus.filter(n => parted('extras/' + id + '/' + n)).join(',')].join('\t')).join('\n') + '\n');
 
 // ---------- flags ----------
 // Every date from START for DAYS days, in Israel and abroad, with a man's profile, with a
@@ -280,5 +299,5 @@ fs.writeFileSync(path.join(GOLD, 'flags.txt'), fl.join('\n') + '\n');
   }
   fs.writeFileSync(path.join(GOLD, 'divine.txt'), rows.join('\n') + '\n');
 }
-console.log(`data: ${Object.keys(chunks).length} chunks, ${nSegs} segments, ${DAYS} days, ${names.length} flags, ${sets.length} sets, ` +
+console.log(`data: ${Object.keys(chunks).length} chunks and ${Object.keys(baladi).length} of בלדי, ${nSegs} segments, ${DAYS} days, ${names.length} flags, ${sets.length} sets, ` +
   `${exceptions.length} exceptions, ${index.length} golden views, ${nVerses[0]} places of verses (${nVerses[1]} with te'amim in the usual mode)`);

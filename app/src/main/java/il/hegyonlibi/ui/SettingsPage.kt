@@ -101,7 +101,7 @@ class SettingsPage(act: MainActivity) : ListPage(act, "הגדרות") {
         val TEAMIM_SUBS = listOf("קריאת שמע, תיקון חצות וקריאות. בעדות המזרח גם שאר הפסוקים, כמו בסידור", null, null)
         val MENU_SIDE = listOf(true to "בצד שמאל", false to "בצד ימין")
         val PRAYER_MENU = listOf("sections" to "קטעים ישר", "menu" to "קטעים וגלילה אוטומטית")
-        val NUSACHIM = listOf("sfard" to "ספרד", "ashkenaz" to "אשכנז", "edot_mizrach" to "עדות המזרח")
+        val NUSACHIM = il.hegyonlibi.engine.Rites.NAMES
         val PURIM = listOf("fourteenth" to "י״ד אדר (רוב המקומות)", "fifteenth" to "ט״ו אדר (ירושלים)", "both" to "י״ד וט״ו (ספק מוקפות)")
         val ARROWS = listOf(false to "כמה שורות", true to "דף שלם")
         val ARROWS_SUBS = listOf("המקשים 2 ו-8 הופכים דף", "המקשים 2 ו-8 גוללים כמה שורות")

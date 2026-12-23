@@ -150,7 +150,20 @@ $A install -r "$APK" || exit 1
 T0=$(date +%s)
 $A root >/dev/null 2>&1; sleep 3; $A wait-for-device
 $A shell am start -n il.hegyonlibi/.MainActivity >/dev/null; sleep 8; $A shell am force-stop il.hegyonlibi
+baladi() {
+  step "the rite of תימן (בלדי): the settings, the prayers of a weekday, ליל שבת, and what is missing"
+  local now; now=$($A shell date +%Y%m%d.%H%M%S | tr -d '\r')
+  $A shell date -s 20261223.090000 >/dev/null; setp nusach=teiman_baladi style=clean mode=light; item page:settings 3; texts | grep -A1 "נוסח" | head -4
+  for k in 8 9 10; do setp nusach=teiman_baladi style=clean mode=light; key $k 5; echo "  key $k:"; texts | head -5; see "90-baladi-$k"
+    $A logcat -d | tr -d '\r' | grep "\[hegyon\] opened" | tail -1 | sed 's/^.*\[hegyon\]/   /'; done
+  setp nusach=teiman_baladi style=clean mode=light; key 9 5; for i in $(seq 1 12); do texts > "$OUT/t.txt"; grep -q "אתה גבור\|גבורות" "$OUT/t.txt" && break; key 11 1; done; key 20 1; see 91-baladi-amidah
+  item page:look 3; see 92-baladi-look; item x:tefilat_haderech 3; texts | head -4; item x:birkat_hamazon 3; texts | head -4
+  $A shell date -s 20261225.200000 >/dev/null; setp nusach=teiman_baladi; key 10 5; echo "  ליל שבת:"; texts | head -5
+  $A shell date -s 20261226.140000 >/dev/null; setp nusach=teiman_baladi; key 9 5; echo "  מנחה of שבת, missing:"; texts | head -5
+  $A shell date -s "$now" >/dev/null; setp
+}
 if [ "${SMOKE:-full}" = short ]; then
+  baladi
   notes3; setp; key 8 4; key 15 2; texts | head -5; key 4 2; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0
 fi
 step "the beginning of ערבית: five times as installed, then left at a later section and opened again"

@@ -12,6 +12,7 @@ import il.hegyonlibi.engine.Library
 import il.hegyonlibi.engine.Passages
 import il.hegyonlibi.engine.Profile
 import il.hegyonlibi.engine.Rendered
+import il.hegyonlibi.engine.Rites
 import il.hegyonlibi.engine.Services
 import il.hegyonlibi.engine.Sections
 import il.hegyonlibi.engine.Sick
@@ -162,9 +163,11 @@ object Catalog {
             id == "omer" -> {
                 val d = omerDay(day)
                 if (d <= 0) return null
-                r = Siddur.lib.segs("omer/${p.nusach}/$d")?.let { segs ->
+                val own = Siddur.lib.segs("omer/${p.nusach}/$d")
+                val shown = if (own == null) "edot_mizrach" else p.nusach
+                r = (own ?: Siddur.lib.segs("omer/$shown/$d"))?.let { segs ->
                     Siddur.services.renderSegs(segs, day.nightFlags ?: return null, null)
-                }
+                }?.let { if (own == null) Rites.inOther(it, p.nusach, shown) else it }
                 title = "ספירת העומר · יום ${Tehillim.hebNum(d)}"
             }
             id == "slichot" -> {

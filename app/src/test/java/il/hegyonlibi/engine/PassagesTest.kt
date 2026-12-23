@@ -15,7 +15,7 @@ class PassagesTest {
     private val services = Services(lib).apply { teamim = Teamim.USUAL }
     private val extras = Extras(src, lib)
     private val table by lazy { FlagTable(File(data, "flags.bin").inputStream()) }
-    private val nusachim = listOf("ashkenaz", "sfard", "edot_mizrach")
+    private val nusachim = listOf("ashkenaz", "sfard", "edot_mizrach", Rites.BALADI)
 
     /** Weekdays, שבת, fasts, ראש חודש, חנוכה, פורים, the festivals and the ten days. */
     private val days = listOf("2026-12-23", "2026-12-19", "2026-12-26", "2026-12-10", "2027-01-09", "2027-03-23", "2027-04-18", "2027-04-22", "2027-04-25",
@@ -50,7 +50,7 @@ class PassagesTest {
     @Test fun everyBlessingOfAWeekdayIsOne() {
         var seen = 0
         every { where, _, a, weekday ->
-            if (!weekday) return@every
+            if (!weekday || a.items.size < 3) return@every  // a rite may lack the prayer of a day
             val from = a.items.indexOfFirst { i -> i.lines.any { Text.plain(it).contains("שפתי תפתח ופי יגיד") } }
             val to = (from until a.items.size).first { i -> a.items[i].lines.any { l -> Text.plain(l).let { "המברך את עמו ישראל בשלום" in it || "עושה השלום" in it } } }
             var names = 0
@@ -63,7 +63,7 @@ class PassagesTest {
             }
             assertTrue("$where: $names", names in 10..19)
             val chonen = a.items.first { Text.plain(it.text).startsWith("אתה חונן") }
-            if (a.items.none { Text.plain(it.text).startsWith("אתה חוננתנו") }) {
+            if (a.items.none { Text.plain(it.text).let { t -> t.startsWith("אתה חוננתנו") || t.startsWith("ואתה הבדלת") } }) {
                 assertEquals(where, 1, chonen.lines.size)
                 assertTrue(where, Text.plain(chonen.text).endsWith("חונן הדעת"))
             }

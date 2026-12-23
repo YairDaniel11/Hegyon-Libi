@@ -1,0 +1,11 @@
+weekday/shacharit	סידור/נוסח תימן בלדי/שחרית לחול	3103860
+weekday/mincha	סידור/נוסח תימן בלדי/מנחה לחול	3102153
+weekday/arvit	סידור/נוסח תימן בלדי/ערבית לחול	3102145
+shabbat/maariv	סידור/נוסח תימן בלדי/קבלת שבת	3102158
+shabbat/shacharit	סידור/נוסח תימן בלדי/שחרית לשבת	3103865
+extras/birkat_hamazon	ברכת המזון/בלדי	2929642
+extras/meein_shalosh	ברכת מעין שלוש - נוסח תימן בלדי	2896943
+extras/sheva_brachot	שבע ברכות (בלדי)	2903948
+extras/kiddush_levana	סידור/נוסח תימן בלדי/ברכת הלבנה	3102160
+extras/hadlakat_ner_chanukah	סידור/נוסח תימן בלדי/הדלקת נרות חנוכה	3102162
+extras/kriat_shema_al_hamita	סידור/נוסח תימן בלדי/קריאת שמע שעל המיטה	3081614
