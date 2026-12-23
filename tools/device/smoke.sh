@@ -146,13 +146,6 @@ if [ -f old.apk ]; then
   $A shell cat $P | tr -d '\r' | grep -o 'name="\(nusach\|style\|fontSize\)"[^/]*'; echo "  crashes: $($A logcat -d | grep -c 'FATAL EXCEPTION')"
   $A uninstall il.hegyonlibi
 fi
-if [ -f imrei.apk ]; then
-  echo "== side by side with אמרי פי 1.2"
-  $A install -r imrei.apk; $A shell am start -n com.siduri.app/.MainActivity >/dev/null; sleep 6
-  $A install "$APK"; $A shell am start -n il.hegyonlibi/.MainActivity >/dev/null; sleep 8
-  $A shell pm list packages | tr -d '\r' | grep -E "com.siduri.app|il.hegyonlibi"; for p in com.siduri.app il.hegyonlibi; do echo "  $p: $($A shell dumpsys package $p | tr -d '\r' | grep -o -m1 "versionName=.*"), running: $($A shell ps | grep -c $p)"; done
-  echo "  crashes: $($A logcat -d | grep -c 'FATAL EXCEPTION')"; $A uninstall com.siduri.app; $A uninstall il.hegyonlibi
-fi
 $A install -r "$APK" || exit 1
 T0=$(date +%s)
 $A root >/dev/null 2>&1; sleep 3; $A wait-for-device

@@ -57,12 +57,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download -p hegyon-libi.apk -O old.apk || echo "no version is out yet"
-      # the last version of אמרי פי, to check that the two apps stand side by side
-      - name: אמרי פי 1.2
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release download v1.2 -R YairDaniel11/Imrei-Pi -p imrei-pi.apk -O imrei.apk
       # The APK is not kept as an artifact of the run: the repository is public, and so are its artifacts.
       # Only when started by hand ("Run workflow"): a private draft
       # release with the APK, visible only to the repository's owner. A push builds and tests
