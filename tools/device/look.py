@@ -9,7 +9,8 @@ kind = sys.argv[1]
 
 def nodes(path):
     for n in re.findall(r"<node [^>]*>", open(path, encoding="utf8", errors="replace").read()):
-        a = dict(re.findall(r'([\w-]+)="([^"]*)"', n))
+        # Android 4.4 writes a text that has " in it between two '
+        a = {k: x or y for k, x, y in re.findall(r"""([\w-]+)=(?:"([^"]*)"|'([^']*)')""", n)}
         a["box"] = [int(x) for x in re.findall(r"\d+", a.get("bounds", ""))]
         yield a
 
