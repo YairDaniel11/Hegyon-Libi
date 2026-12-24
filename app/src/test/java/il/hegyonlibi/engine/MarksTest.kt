@@ -24,7 +24,7 @@ class MarksTest {
             n++
             for (l in i.lines) if (!letter.containsMatchIn(l) || strange.containsMatchIn(l)) bad += "$where: ${l.take(60)}"
         }
-        for (nusach in listOf("ashkenaz", "sfard", "edot_mizrach")) {
+        for (nusach in listOf("ashkenaz", "sfard", "edot_mizrach", Rites.BALADI)) {
             var date = LocalDate.of(2026, 12, 20)
             for (k in 0 until 385) {
                 val f = table.flagsFor(date, Profile(nusach, false, true, k % 5 != 0, "fourteenth"))!!
@@ -33,7 +33,7 @@ class MarksTest {
                 if (k % 7 == 0) for (x in ids) check("$nusach $x", extras.render(x, nusach, f))
                 date = date.plusDays(1)
             }
-            for (d in 1..49) check("$nusach omer $d", services.renderSegs(lib.segs("omer/$nusach/$d")!!, table.flagsFor(LocalDate.of(2027, 4, 29), Profile(nusach, false, true, true, "fourteenth"))!!, null))
+            if (nusach != Rites.BALADI) for (d in 1..49) check("$nusach omer $d", services.renderSegs(lib.segs("omer/$nusach/$d")!!, table.flagsFor(LocalDate.of(2027, 4, 29), Profile(nusach, false, true, true, "fourteenth"))!!, null))
         }
         println("$n items")
         assertTrue("only signs:\n" + bad.joinToString("\n"), bad.isEmpty())

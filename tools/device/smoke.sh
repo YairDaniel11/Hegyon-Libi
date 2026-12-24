@@ -150,7 +150,38 @@ $A install -r "$APK" || exit 1
 T0=$(date +%s)
 $A root >/dev/null 2>&1; sleep 3; $A wait-for-device
 $A shell am start -n il.hegyonlibi/.MainActivity >/dev/null; sleep 8; $A shell am force-stop il.hegyonlibi
+baladi() {
+  step "the rite of תימן (בלדי): the settings, the prayers of a weekday, ליל שבת, and what is missing"
+  local now; now=$($A shell date +%Y%m%d.%H%M%S | tr -d '\r')
+  $A shell date -s 20261223.090000 >/dev/null; setp nusach=teiman_baladi style=clean mode=light; item page:settings 3; texts | grep -A1 "נוסח" | head -4
+  for k in 8 9 10; do setp nusach=teiman_baladi style=clean mode=light; key $k 5; echo "  key $k:"; texts | head -5; see "90-baladi-$k"
+    $A logcat -d | tr -d '\r' | grep "\[hegyon\] opened" | tail -1 | sed 's/^.*\[hegyon\]/   /'; done
+  setp nusach=teiman_baladi style=clean mode=light; key 9 5; for i in $(seq 1 12); do texts > "$OUT/t.txt"; grep -q "אתה גבור\|גבורות" "$OUT/t.txt" && break; key 11 1; done; key 20 1; see 91-baladi-amidah
+  item page:look 3; see 92-baladi-look; item x:tefilat_haderech 3; texts | head -4; item x:birkat_hamazon 3; texts | head -4
+  $A shell date -s 20261225.200000 >/dev/null; setp nusach=teiman_baladi; key 10 5; echo "  ליל שבת:"; texts | head -5
+  $A shell date -s 20261226.140000 >/dev/null; setp nusach=teiman_baladi; key 9 5; echo "  מנחה of שבת, missing:"; texts | head -5
+  $A shell date -s 20270208.090000 >/dev/null; setp nusach=teiman_baladi; key 8 5; key 12 3; echo "  ראש חודש, the parts of שחרית:"; for i in 1 2 3 4 5; do texts | grep "הלל\|מוסף\|תורה\|תתקבל"; key 20 1; key 20 1; key 20 1; key 20 1; key 20 1; key 20 1; key 20 1; key 20 1; done | awk '!x[$0]++'; see 93-baladi-parts
+  $A shell date -s 20270502.210000 >/dev/null; setp nusach=teiman_baladi; item omer 4; echo "  ספירת העומר:"; texts | head -9; see 94-baladi-omer; item x:havdala 3; texts | head -4; item x:brit_milah 4; texts | head -5; item x:kinot_tisha_beav 4; texts | head -5; see 95-baladi-kinot; item page:about 3; find "קרדיטים"; sleep 2; for i in $(seq 1 12); do texts | grep "אור ההלכה" && break; key 20 1; key 20 1; done
+  $A shell date -s "$now" >/dev/null; setp
+}
+# ---- the top bar of a prayer, without the full screen, on the user's screen ----
+topbar() { local l; l=$($A logcat -d | tr -d '\r' | grep "\[hegyon\] top bar" | tail -1 | sed 's/^.*top bar //'); echo "  $1: ${l:-shown}, at $($A logcat -d | tr -d '\r' | grep -E "\[hegyon\] (at|[a-z:_]* begins)" | tail -1 | sed 's/^.* at (/(/;s/), section.*/)/')"; }
+bars() {
+  step "the top bar goes away on the way down and comes back on the way up, without the full screen"; real
+  for k in DEBUG INFO; do $A shell setprop log.tag.hegyon.keys $k; echo " touch: $([ $k = INFO ] && echo yes || echo no)"; T=keys; [ $k = INFO ] && T=touch
+    $A logcat -c; $A shell am force-stop il.hegyonlibi; $A shell rm -f $PREFS; $A shell am start -n il.hegyonlibi/.MainActivity >/dev/null 2>&1; sleep 5; key 10 5; topbar "as installed, the beginning"; see "70-$T-0"
+    key 20 2; topbar "one press of the arrow down"; see "70-$T-1"; key 20 2; key 20 2; topbar "two more"; see "70-$T-2"; key 19 2; topbar "one up"; see "70-$T-3"
+    key 15 2; topbar "8"; see "70-$T-4"; key 9 2; topbar "2"; key 11 2; topbar "4, the next section"; key 20 2; topbar "and down"; key 13 2; topbar "6, the section before"
+    key 8 2; $A logcat -c; key 7 4; topbar "scrolling by itself"; see "70-$T-5"; key 7 2; topbar "stopped"; key 8 2; $A logcat -c
+    setp nusach=sfard hideBar=false; $A logcat -c; key 10 5; key 20 2; key 15 2; topbar "the setting off, down"; see "70-$T-6"; done
+  $A logcat -c; setp nusach=sfard; key 10 5; $A shell input swipe 120 220 120 120 400; sleep 2; topbar "a finger, slowly up"; see 71-touch-1; $A shell input swipe 120 120 120 200 400; sleep 2; topbar "a finger, down"; see 71-touch-2
+  $A shell input swipe 120 240 120 80 80; sleep 3; topbar "a quick finger"; $A shell input tap 120 230; sleep 2; topbar "a touch at the bottom"
+  echo "  changed in the settings, over the prayer:"; key 82 2; texts | head -4; key 4 1; usual
+}
 if [ "${SMOKE:-full}" = short ]; then
+  bars
+  git log -1 --format=%s | grep -q "\[bar\]" && { crashes; exit 0; }
+  baladi
   notes3; setp; key 8 4; key 15 2; texts | head -5; key 4 2; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0
 fi
 step "the beginning of ערבית: five times as installed, then left at a later section and opened again"

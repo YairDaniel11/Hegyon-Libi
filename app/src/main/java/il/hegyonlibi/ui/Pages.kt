@@ -252,6 +252,8 @@ class AboutPage(act: MainActivity) : ListPage(act, "אודות") {
             // an address or a Latin name has a line of its own: beside Hebrew its brackets change places
             "הקוד" to "האפליקציה התחילה כפורק של Imrei-Pi, ומאז נכתבה מחדש.\ngithub.com/tp-yp/Imrei-Pi",
             "איסוף הנוסחים וכללי הימים" to "\"סידורון\", תוסף לאוצריא, ודרכו הגיעו גם הטקסטים של תפילון.\ngithub.com/Y-PLONI/siduron_plugin\nשאר המקורות שלו: ספריית אוצריא וסידור של RefaelGamliel.\nsmart-siddur",
+            "נוסח תימן (בלדי)" to "ויקיטקסט, מאת עורכי ויקיטקסט, ברישיון CC BY-SA 4.0.\nhe.wikisource.org\nהמילים והניקוד כמו במקור. מה שחסר בשני המקורות חסר גם כאן.",
+            "התכלאל, נוסח תימן (בלדי)" to "התכלאל באדיבות \"אור ההלכה\" 02-6420535\nמכאן ההלל, מוסף, קריאת התורה, ספירת העומר, סדר מוצאי שבת, ההבדלה, תפילת הדרך, בורא נפשות ועל הנסים של פורים בברכת המזון.",
             "תהילים" to "תנ\"ך עם טעמי המקרא, דרך Sefaria, נחלת הכלל.\ntanach.us",
             "טעמי המקרא" to "בפסוקי התפילות: \"מקרא על פי המסורה\", ויקיטקסט, דרך Sefaria, ברישיון CC BY-SA. נבחרו רק הפסוקים שבתפילה.",
             "לוח השנה והזמנים" to "לוח השנה העברי, בזמן הבנייה, ברישיון GPLv2: hebcal.\nזמני היום, ברישיון LGPL 2.1: KosherJava Zmanim.\nמיקומי הערים, ברישיון CC BY 4.0: GeoNames.\ngeonames.org",

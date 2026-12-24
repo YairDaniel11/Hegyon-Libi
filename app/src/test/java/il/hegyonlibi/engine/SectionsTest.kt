@@ -40,7 +40,7 @@ class SectionsTest {
         val ids = File("build/siddur/data/extras.txt").readLines().map { it.substringBefore('\t') }.filter { it.isNotEmpty() }
         val added = java.util.TreeMap<String, Int>()
         fun one(where: String, r: Rendered?) { if (check(where, r)?.start != null) added.merge(where, 1, Int::plus) }
-        for (n in listOf("ashkenaz", "sfard", "edot_mizrach")) {
+        for (n in listOf("ashkenaz", "sfard", "edot_mizrach", Rites.BALADI)) {
             var d = LocalDate.of(2026, 12, 20)
             for (k in 0 until 385) {
                 val f = table.flagsFor(d, Profile(n, false, true, k % 5 != 0, "fourteenth"))!!

@@ -18,7 +18,7 @@ class TeamimTest {
      * Name may be written יי in the prayer (it is shown as the user chose in both).
      */
     private fun skeleton(s: String): String = s.replace(Regex("<[^>]*>"), "").replace('\u05BE', ' ')
-        .replace(Regex("[^א-ת\\s-]"), "").replace('-', ' ').replace("הללו יה", "הלליה")
+        .replace(Regex("[^א-ת\\s-]"), "").replace('-', ' ').replace(Regex("הללו יה(?![א-ת])"), "הלליה")
         .split(Regex("\\s+")).filter { it.isNotEmpty() }
         .map { if (it == "יי") "יהוה" else it }
         .joinToString(" ") { w -> if (w.length < 3) w else w[0] + w.substring(1, w.length - 1).replace("ו", "").replace("י", "") + w.last() }

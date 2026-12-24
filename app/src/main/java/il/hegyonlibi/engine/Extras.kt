@@ -29,13 +29,15 @@ class Extras(private val src: DataSource, private val lib: Library) {
     /** The nusach the item is shown in: the user's, else אשכנז, else the first it has. */
     fun nusachFor(item: Entry, nusach: String) = when {
         nusach in item.nusachim -> nusach
+        nusach in Rites.PARTIAL && "edot_mizrach" in item.nusachim -> "edot_mizrach"
         "ashkenaz" in item.nusachim -> "ashkenaz"
         else -> item.nusachim.first()
     }
 
     fun render(id: String, nusach: String, f: DayFlags): Rendered? {
         val item = item(id) ?: return null
-        val segs = lib.segs("extras/$id/${nusachFor(item, nusach)}") ?: return null
+        val shown = nusachFor(item, nusach)
+        val segs = lib.segs("extras/$id/$shown") ?: return null
         val has: (String) -> Boolean = { f.has(it) }
         val out = ItemList()
         val mode = teamim
@@ -50,7 +52,8 @@ class Extras(private val src: DataSource, private val lib: Library) {
                 else -> out.add(Item.PRAYER, lib.text(s, mode))
             }
         }
-        return out.rendered()
+        val r = out.rendered()
+        return if (shown != nusach && nusach in Rites.PARTIAL) Rites.inOther(r, nusach, shown) else r
     }
 
     companion object {
@@ -82,6 +85,7 @@ class Extras(private val src: DataSource, private val lib: Library) {
             "thu" -> has("day_thursday")
             "fri" -> has("day_friday")
             "noRachel", "threeWeeks" -> false
+            "yaale" -> has("yaaleh_veyavo")
             else -> true
         }
     }

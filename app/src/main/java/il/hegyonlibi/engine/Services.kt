@@ -30,6 +30,7 @@ class Services(private val lib: Library) {
     /** [service]: shacharit, mincha or maariv. Null if the corpus has no such text. */
     fun render(nusach: String, service: String, f: DayFlags): Rendered? {
         val r = route(service, f)
+        if (nusach in Rites.PARTIAL) return renderPartial(nusach, service, r, f)
         if (r == "yomtov") lib.segs("yomtov/$nusach/$service")?.takeIf { it.isNotEmpty() }?.let { return renderSegs(it, f, null) }
         if (r != "weekday" && f.has("shabbat")) lib.segs("shabbat/$nusach/$service")?.takeIf { it.isNotEmpty() }?.let { return renderSegs(it, f, null) }
         val tfilon = if (service == "maariv") "arvit" else service
@@ -39,6 +40,23 @@ class Services(private val lib: Library) {
         if (!countOmer || tfilon != "arvit" || f.omerDay <= 0 || !f.has("omer_period")) return out
         val page = lib.segs("omer/$nusach/${f.omerDay}") ?: return out
         return Rendered(out.items.map { i -> Omer.fill(i.lines, page).let { if (it === i.lines) i else i.with(it) } }, out.nav)
+    }
+
+    /** A rite that lacks some prayers: those of a weekday are not said on שבת and יום טוב in their place. */
+    private fun renderPartial(nusach: String, service: String, route: String, f: DayFlags): Rendered {
+        val high = f.has("rosh_hashanah") || f.has("yom_kippur")
+        val kind = if (high) "yomtov" else route
+        val name = if (kind == "weekday" && service == "maariv") "arvit" else service
+        var segs = lib.segs("$kind/$nusach/$name")?.takeIf { it.isNotEmpty() } ?: return Rites.missing(nusach)
+        if (name == "arvit" && countOmer && f.omerDay > 0 && f.has("omer_period")) segs = withOmer(nusach, segs, f.omerDay)
+        return renderSegs(segs, f, if (kind == "weekday") name else null)
+    }
+
+    /** The page of ספירת העומר of the night, in the place that the prayer keeps for it. */
+    private fun withOmer(nusach: String, segs: List<Seg>, day: Int): List<Seg> {
+        val at = segs.indexOfFirst { it.kind == 'i' && "omer" in it.cond }
+        val page = lib.segs("omer/$nusach/$day") ?: return segs
+        return if (at < 0) segs else segs.subList(0, at) + page + segs.subList(at + 1, segs.size)
     }
 
     // ---------- סליחות (נוסח אשכנז) ----------
@@ -153,6 +171,8 @@ class Services(private val lib: Library) {
                 sectionSkip = null
             }
             if (sectionSkip != null) { drop[i] = true; continue }
+            val ten = s.cond.firstOrNull { it.startsWith("m_") }?.let { MINYAN_TAGS[it] }
+            if (ten != null) { drop[i] = true; note[i] = ten; inKaddish = false; continue }
             val type = types[i]
             if (type and KADDISH_LABEL != 0) { drop[i] = true; inKaddish = true; note[i] = "קדיש"; continue }
             if (type and KADDISH_OPEN != 0) { drop[i] = true; if (!inKaddish) note[i] = "קדיש"; inKaddish = true; continue }
@@ -238,6 +258,11 @@ class Services(private val lib: Library) {
             "סדר זבד הבת" to "זבד הבת",
             "לשבת חתן" to "שבת חתן",
         )
+        /** Passages in the middle of a prayer, with no heading of their own, that are said only with ten. */
+        private val MINYAN_TAGS = mapOf(
+            "m_kaddish" to "קדיש", "m_barchu" to "ברכו", "m_kedusha" to "קדושה", "m_modim" to "מודים דרבנן",
+            "m_kohanim" to "ברכת כהנים", "m_chazara" to "עננו של חזרת הש״ץ",
+        )
         private val KADDISH_OPEN_RE = Regex("^.{0,30}?יתגדל ויתקדש")
         private val KADDISH_CONT_RE = Regex("^(?:לעלא|על ישראל ועל רבנן|יהא שלמא רבא|עושה שלום במרומיו|תתקבל|יהא שמה רבא|יתברך וישתבח|ואמרו אמן|יהי שם יהוה מברך)")
         private val CHAZAN_LINE_RE = Regex("^(?:ואומרים|ואומר|ויאמר|וחוזר|ועונים|אומרים|אומר|וקורא|מכריז)?$WS*(?:ה?חזן|ה?קהל|ה?ציבור|ה?שץ|שליח הציבור|הכהנים)(?=$WS|$)")
@@ -271,6 +296,7 @@ class Services(private val lib: Library) {
             "musaf" -> has("musaf_day")
             "noMusaf" -> !has("musaf_day")
             "rh" -> has("rosh_chodesh")
+            "noRh" -> !has("rosh_chodesh")
             "tishaaBeav", "tishaaBeavFire", "fire" -> has("tisha_beav")
             "noTishaaBeav" -> !has("tisha_beav")
             "taanit", "vaanenu" -> has("fast_day")
@@ -294,6 +320,7 @@ class Services(private val lib: Library) {
             "omer" -> has("omer_period")
             "fullHallel" -> has("full_hallel")
             "hallel" -> has("full_hallel") || has("half_hallel")
+            "halfHallel" -> has("half_hallel") && !has("full_hallel")
             "tora" -> has("kriat_hatorah")
             "noTora" -> !has("kriat_hatorah")
             "monThu" -> has("monday_thursday")
@@ -330,7 +357,8 @@ class Services(private val lib: Library) {
             "doctor" -> false
             "atzmaut", "zikaron", "yerushalayim", "leap", "kaparatPasha", "leap_keferat_pashay",
             "purim_meshulash_tachanun_message" -> false
-            else -> if (DOW_TAG.matches(tag)) {
+            else -> if (tag.startsWith("or_")) tag.substring(3).split('_').any { evalTag(it, has) }
+            else if (DOW_TAG.matches(tag)) {
                 var any = false
                 for (k in 3 until tag.length) if (has(DOW_FLAGS[tag[k] - '0'])) { any = true; break }
                 any

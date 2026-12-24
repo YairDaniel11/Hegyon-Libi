@@ -1,0 +1,26 @@
+package il.hegyonlibi.engine
+
+/**
+ * The rites (נוסחים) of the app. [PARTIAL]: a rite whose source does not have every prayer. What it
+ * lacks is said to be missing, and never shown in the words of another rite as if they were its own.
+ */
+object Rites {
+    const val BALADI = "teiman_baladi"
+
+    val NAMES = listOf("sfard" to "ספרד", "ashkenaz" to "אשכנז", "edot_mizrach" to "עדות המזרח", BALADI to "תימן (בלדי)")
+    val PARTIAL = setOf(BALADI)
+
+    fun name(nusach: String) = NAMES.firstOrNull { it.first == nusach }?.second ?: nusach
+
+    /** A page for a prayer the rite does not have. */
+    fun missing(nusach: String): Rendered = ItemList().apply {
+        add(Item.INSTRUCTION, "התפילה הזאת עוד לא נמצאת בסידור בנוסח ${name(nusach)}.")
+        add(Item.INSTRUCTION, "המקור שממנו נלקח הנוסח לא כולל אותה. בהגדרות, תחת \"נוסח\", אפשר לעבור לנוסח אחר.")
+    }.rendered()
+
+    /** [r] is in the words of [shown], for one who prays in [nusach]: said in its first line. */
+    fun inOther(r: Rendered, nusach: String, shown: String): Rendered {
+        val line = Item(Item.INSTRUCTION, listOf("נוסח ${name(nusach)} לא נמצא במקור. מוצג כאן נוסח ${name(shown)}."))
+        return Rendered(listOf(line) + r.items, r.nav.map { it + 1 }, r.start)
+    }
+}
