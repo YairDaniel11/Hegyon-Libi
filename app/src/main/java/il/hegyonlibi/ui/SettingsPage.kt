@@ -40,7 +40,7 @@ class SettingsPage(act: MainActivity) : ListPage(act, "הגדרות") {
         add(ui.switchRow("שורת \"מה מיוחד היום\"", p.specialLine, "יעלה ויבוא, הלל, אין תחנון…") { p.specialLine = it })
         add(ui.row("מאיפה נפתחת כל תפילה", "למשל: ברכת המזון בלי הזימון", null, "s:start") { act.push(StartPage(act)) })
         add(ui.switchRow("מסך מלא בתפילה", p.fullScreen, if (Device.touch(act)) "בלי הפסים של המכשיר. הכותרת חוזרת כשגוללים למעלה" else "בלי שורת השעון, בלי כותרת ובלי שורת המקשים") { p.fullScreen = it })
-        add(ui.switchRow("הסתרת הפס העליון בגלילה", p.hideBar, "יורדים והוא נעלם, עולים והוא חוזר") { p.hideBar = it })
+        add(ui.switchRow("הסתרת שם התפילה בגלילה", p.hideBar, "שם התפילה נעלם כשיורדים וחוזר כשעולים. השעון נעלם רק במסך מלא") { p.hideBar = it })
         add(ui.switchRow("המשך מהמקום שעצרתי", p.resume, "כבוי: כל תפילה נפתחת מההתחלה. פועל: איפה שהפסקת באותו יום") { p.resume = it })
         add(ui.switchRow("מסך דולק בזמן תפילה", p.keepScreenOn) { p.keepScreenOn = it })
 

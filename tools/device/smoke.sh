@@ -180,7 +180,6 @@ bars() {
 }
 if [ "${SMOKE:-full}" = short ]; then
   bars
-  git log -1 --format=%s | grep -q "\[bar\]" && { crashes; exit 0; }
   baladi
   notes3; setp; key 8 4; key 15 2; texts | head -5; key 4 2; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0
 fi

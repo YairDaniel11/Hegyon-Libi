@@ -56,7 +56,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download -p hegyon-libi.apk -O old.apk || echo "no version is out yet"
+        run: gh release download -p hegyon-libi.apk -O old.apk || gh release download v1.3 -p hegyon-libi.apk -O old.apk || echo "no version is out yet"
       # The APK is not kept as an artifact of the run: the repository is public, and so are its artifacts.
       # Only when started by hand ("Run workflow"): a private draft
       # release with the APK, visible only to the repository's owner. A push builds and tests

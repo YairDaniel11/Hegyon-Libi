@@ -12,8 +12,8 @@ android {
         // Android 4.4 (keypad phones such as the Qin 1S+) and up
         minSdk = 19
         targetSdk = 35
-        versionCode = 24
-        versionName = "1.3"
+        versionCode = 25
+        versionName = "1.4"
         // vector icons become PNGs for Android 4.4
         vectorDrawables.generatedDensities("mdpi", "hdpi", "xhdpi", "xxhdpi")
     }
