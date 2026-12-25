@@ -73,10 +73,12 @@ class ShabbatEveTest {
 
     @Test fun theKinotAreSections() {
         val r = Extras(src, lib).render("kinot_tisha_beav", "ashkenaz", flags("ashkenaz", LocalDate.of(2027, 8, 12)))!!
-        assertEquals(listOf("קינות לליל תשעה באב", "קינה א", "קינה ג", "קינה ד", "קינה ה"), r.sections.map { Text.plain(it).trim(' ', '\'', '׳') })
+        assertEquals(listOf("קינות לליל תשעה באב", "קינה א", "קינה ג", "קינה ד", "קינה ה"), r.sections.map { Text.plain(DivineName.apply(it, "yy")) })
         // on a Saturday night there is one more
         val sunday = Extras(src, lib).render("kinot_tisha_beav", "ashkenaz", flags("ashkenaz", LocalDate.of(2029, 7, 22)))!!
         assertEquals(6, sunday.sections.size)
+        for (n in listOf("ashkenaz", "sfard")) assertEquals(n, listOf("א", "ג", "ד", "ה"),
+            services.render(n, "maariv", flags(n, LocalDate.of(2027, 8, 12)))!!.sections.map { Text.plain(it) }.filter { it.startsWith("קינה ") }.map { it.removePrefix("קינה ") })
     }
 
     /** On its place between מנחה and ערבית, also for an order that was saved before there was such a row. */

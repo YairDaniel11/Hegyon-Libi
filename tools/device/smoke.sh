@@ -221,7 +221,7 @@ news3() {
   $A shell date -s 20261225.120000 >/dev/null; setp nusach=ashkenaz homeHidden=x:kabbalat_shabbat; echo "  hidden: $(texts | grep -c 'קבלת שבת')"; setp nusach=ashkenaz; see 76-friday; key 9 4; key 12 2; texts | tail -8; key 4 1; key 4 2; tapby "קבלת שבת"; texts | head -3; see 76-kabbalat; key 12 2; texts | head -16; see 76-sections; key 4 1
   $A shell date -s 20261224.100000 >/dev/null; setp nusach=ashkenaz; item page:rows 3; texts | head -12; find "קבלת שבת"; tapby "הסתרה"; value homeHidden
   $A shell date -s 20261225.160000 >/dev/null; setp nusach=ashkenaz; key 10 4; echo "  ערבית:"; texts | head -4
-  echo "  קינות:"; item x:kinot_tisha_beav 4; key 12 2; texts | head -8; key 4 1
+  echo "  קינות:"; item x:kinot_tisha_beav 4; key 12 2; texts | head -8; key 4 1; $A shell date -s 20270811.190000 >/dev/null; setp nusach=ashkenaz; key 10 4; key 12 2; for i in 1 2 3; do texts | grep "קינה"; key 20 1; key 20 1; key 20 1; key 20 1; done | awk '!x[$0]++'; key 4 1
   step "what belongs to today is first in its page"
   for d in 20271228.160000 20270322.170000 20270811.180000 20261226.150000 20261220.100000 20261229.100000; do $A shell date -s $d >/dev/null; setp nusach=ashkenaz; item page:more 3; echo "  $d:"; texts | head -6; done
   $A shell date -s 20271228.160000 >/dev/null; setp nusach=ashkenaz; item page:more 3; see 64-today; key 23 4; texts | head -3; item page:look 3; find "גופן התפילה"; sleep 1; see 65-fonts; for i in 1 2 3 4 5 6 7 8; do key 20 0; done; sleep 1; see 65-fonts-2; key 4 1

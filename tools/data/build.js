@@ -80,16 +80,22 @@ require('./breaks.js').addBreaks(chunks);
   }
   ctx.SIDURON_CATALOG.extras.items.push({ id: 'kabbalat_shabbat', title: 'קבלת שבת', category: 'תפילות', nusachim: ['ashkenaz', 'sfard', 'edot_mizrach'] });
   // each קינה is a section of its own; in the source its name is only an instruction
+  // (on their page, and in ערבית of the night)
+  for (const k of ['extras/kinot_tisha_beav/ashkenaz', 'weekday/ashkenaz/arvit', 'weekday/sfard/arvit']) {
   const kinot = [];
-  for (const s of chunks['extras/kinot_tisha_beav/ashkenaz']) {
+  let n = 0;
+  for (const s of chunks[k]) {
     const names = s.kind === 'instruction' ? String(s.text).split(/\r?\n/).map(x => x.trim()).filter(x => x) : [];
     const at = names.findIndex(x => /^קינה .['׳]$/.test(bare({ text: x })));
     if (at < 0) { kinot.push(s); continue; }
-    kinot.push({ ...s, kind: 'header', text: names[at] });
+    // with no geresh: "קינה ה'" would be read as the Name
+    n++;
+    kinot.push({ ...s, kind: 'header', text: names[at].replace(/['׳]$/, '') });
     if (at + 1 < names.length) kinot.push({ ...s, text: names.slice(at + 1).join('\n') });
   }
-  if (kinot.filter(s => s.kind === 'header').length !== 6) throw new Error('kinot: not five');
-  chunks['extras/kinot_tisha_beav/ashkenaz'] = kinot;
+  if (n !== 5) throw new Error(`${k}: ${n} קינות`);
+  chunks[k] = kinot;
+  }
 }
 // the globals the plugin's loader would fill
 const put = (glob, key, v) => { const g = ctx[glob] || (ctx[glob] = {}); g[key] = v; };
