@@ -56,7 +56,8 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download -p hegyon-libi.apk -O old.apk || gh release download v1.3 -p hegyon-libi.apk -O old.apk || echo "no version is out yet"
+        run: |
+          gh release download -p hegyon-libi.apk -O old.apk || gh release download v1.3 -p hegyon-libi.apk -O old.apk || echo "no version is out yet"
           # the draft of this version that was made before, while there is one
           mkdir -p before && gh release download "v$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"(.*)".*/\1/')" -p hegyon-libi.apk -O before/draft.apk || echo "no draft before this one"
       # The APK is not kept as an artifact of the run: the repository is public, and so are its artifacts.
