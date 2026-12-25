@@ -202,6 +202,7 @@ news() {
   setp nusach=sfard night=dark; key 10 4; nights; hold 6 1; sleep 1; key 8 2; nights; value night; key 4 2; nights
   step "the whole screen with a clock"; setp nusach=sfard fullScreen=true fullScreenClock=true; key 10 4; see 61-clock; key 15 1; see 61-clock-2; setp nusach=sfard fullScreen=true fullScreenClock=true style=night mode=dark font=rashi; key 10 4; see 61-clock-dark
   $A shell setprop log.tag.hegyon.keys INFO; setp nusach=sfard fullScreen=true fullScreenClock=true; key 10 4; see 61-clock-touch
+  $A shell "echo smoke > /sys/power/wake_lock"   # with its screen off the emulator would sleep, and answer no more
   step "the phone in a prayer: as it was, vibrating, silent, and back"; for q in off vibrate silent; do $A logcat -c; setp nusach=sfard quiet=$q; echo "  $q, before:"; ringer; key 10 4; echo "  in the prayer:"; ringer; key 4 4; echo "  after it:"; ringer; done
   key 10 4; key 3 5; echo "  left by the home key:"; ringer; launch 4; echo "  and in it again:"; ringer; key 26 5; echo "  the screen off:"; ringer; key 26 3; key 82 3; ringer
   $A shell am force-stop il.hegyonlibi; sleep 2; echo "  the app was killed in the prayer:"; ringer; launch 5; echo "  and opened again:"; ringer
@@ -210,6 +211,9 @@ news() {
   $A logcat -c; setp nusach=sfard tapPaging=true; key 8 4; key 7 3; $A shell input tap 120 200; sleep 1; $A shell input tap 120 290; sleep 2; $A shell input tap 120 170; sleep 2; quicklog 4; $A logcat -d | tr -d '\r' | grep "\[hegyon\] page" | tail -1 | sed 's/^.*\[hegyon\]/   /'
   step "the menu of a touch screen"; setp nusach=sfard prayerMenu=menu; key 10 4; key 82 2; texts; see 62-menu; key 4 1
   step "straight into the prayer of now"; setp nusach=sfard openNow=true; $A shell am force-stop il.hegyonlibi; launch 6; texts | head -4; key 4 2; echo "  back:"; texts | head -5; key 3 2; launch 5; echo "  again from the launcher:"; texts | head -3; item page:zmanim 3; echo "  a widget:"; texts | head -2
+}
+news3() {
+  real; kbd; local now
   step "the rows of the home page"; setp homeOrder=page:zmanim,page:tehillim,shacharit homeHidden=x:asher_yatzar,page:calendar; texts; item page:rows 3; texts | head -24; see 63-rows; find "לוח שנה"; tapby "הצגה"; value homeHidden; find "זמני היום"; tapby "שינוי המקום"; find "אחרי: תהילים"; value homeOrder; see 63-rows-2
   step "what belongs to today is first in its page"; now=$($A shell date +%Y%m%d.%H%M%S | tr -d '\r')
   for d in 20271228.160000 20270322.170000 20270811.180000 20261226.150000 20261220.100000 20261229.100000; do $A shell date -s $d >/dev/null; setp nusach=ashkenaz; item page:more 3; echo "  $d:"; texts | head -6; done
@@ -241,9 +245,9 @@ news2() {
   $A shell date -s 20261229.130000 >/dev/null; setp nusach=ashkenaz teamim=none; key 9 4; key 10 2; key 9 1; key 9 1; key 9 1; for i in 1 2 3 4 5; do texts | grep "אפיים\|שומר ישראל\|תתקבל"; key 9 1; done | awk '!x[$0]++' | cut -c1-60; $A shell date -s "$now" >/dev/null
   usual
 }
-if [ "${SMOKE:-full}" = news1 ] || [ "${SMOKE:-full}" = news2 ]; then
-  case $SMOKE in news1) news;; *) news2;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0
-fi
+case "${SMOKE:-full}" in news*)
+  case $SMOKE in news1) news;; news2) news2;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
+esac
 if [ "${SMOKE:-full}" = short ]; then
   bars
   baladi

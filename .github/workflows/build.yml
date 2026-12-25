@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        smoke: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["short"]' || contains(github.event.head_commit.message, '[update]') && '["update", "updatesd", "update34"]' || contains(github.event.head_commit.message, '[news]') && '["news1", "news2", "update", "updatesd", "update34"]' || contains(github.event.head_commit.message, '[short]') && '["news1", "news2", "update", "updatesd", "update34", "short"]' || '["news1", "news2", "update", "updatesd", "update34", "short", "full"]') }}
+        smoke: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["short"]' || contains(github.event.head_commit.message, '[update]') && '["update", "updatesd", "update34"]' || contains(github.event.head_commit.message, '[news]') && '["news1", "news2", "news3", "update", "updatesd", "update34"]' || contains(github.event.head_commit.message, '[short]') && '["news1", "news2", "news3", "update", "updatesd", "update34", "short"]' || '["news1", "news2", "news3", "update", "updatesd", "update34", "short", "full"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
