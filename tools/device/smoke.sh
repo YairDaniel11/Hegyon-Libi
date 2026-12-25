@@ -220,9 +220,9 @@ news3() {
   $A shell date -s 20271228.160000 >/dev/null; setp nusach=ashkenaz; item page:more 3; see 64-today; key 23 4; texts | head -3; item page:look 3; find "גופן התפילה"; sleep 1; see 65-fonts; for i in 1 2 3 4 5 6 7 8; do key 20 0; done; sleep 1; see 65-fonts-2; key 4 1
   step "reminders: the words of the Omer; no sound on Friday night; תהילים, not on שבת; what they open"; $A logcat -c
   for d in 20270429 20270430; do $A shell date -s $d.180000 >/dev/null; setp omerReminder=true omerAt=1262; $A shell date -s $d.180205 >/dev/null; remind; $A shell dumpsys notification | tr -d '\r' | grep -A12 "pkg=il.hegyonlibi" | grep -o "defaults=[^ ]*\|pri=[^ ]*" | head -2 | tr '\n' ' '; echo; done
-  $A shell service call statusbar 1 >/dev/null; sleep 3; see 66-omer; texts | tail -6; tapby "ספירת העומר: הלילה ט"; key 4 1
+  $A shell service call statusbar 1 >/dev/null; sleep 3; see 66-omer; texts | tail -6; tapby "ספירת העומר: הלילה ט"; echo "  it opened:"; texts | head -3; key 4 1
   for d in 20261223 20261226; do echo "  $d:"; $A shell date -s $d.070000 >/dev/null; setp tehillimAt=540 tehillimMode=count:5 tehillimFrom=20800; $A shell date -s $d.070005 >/dev/null; remind; done
-  $A shell date -s 20261223.142500 >/dev/null; setp reminders=SUNSET:10; $A shell date -s 20261223.143130 >/dev/null; $A logcat -d | tr -d '\r' | grep "reminder z" | tail -1; $A shell am broadcast -a android.intent.action.TIME_SET -n il.hegyonlibi/.ReminderReceiver >/dev/null 2>&1; sleep 2; echo "  next: $(alarm)"; remind
+  $A shell date -s 20261223.142500 >/dev/null; setp reminders=SUNSET:10; $A shell date -s 20261223.143630 >/dev/null; $A logcat -d | tr -d '\r' | grep "reminder z" | tail -1; $A shell am broadcast -a android.intent.action.TIME_SET -n il.hegyonlibi/.ReminderReceiver >/dev/null 2>&1; sleep 2; echo "  next: $(alarm)"; remind
   $A shell service call statusbar 1 >/dev/null; sleep 3; texts | grep -A1 שקיעה; tapby "שקיעה"; sleep 3; echo "  it opened:"; texts | head -3
   $A shell date -s "$now" >/dev/null
 }
