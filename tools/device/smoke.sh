@@ -202,9 +202,9 @@ news() {
   setp nusach=sfard night=dark; key 10 4; nights; hold 6 1; sleep 1; key 8 2; nights; value night; key 4 2; nights
   step "the whole screen with a clock"; setp nusach=sfard fullScreen=true fullScreenClock=true; key 10 4; see 61-clock; key 15 1; see 61-clock-2; setp nusach=sfard fullScreen=true fullScreenClock=true style=night mode=dark font=rashi; key 10 4; see 61-clock-dark
   $A shell setprop log.tag.hegyon.keys INFO; setp nusach=sfard fullScreen=true fullScreenClock=true; key 10 4; see 61-clock-touch
-  $A shell "echo smoke > /sys/power/wake_lock"   # with its screen off the emulator would sleep, and answer no more
   step "the phone in a prayer: as it was, vibrating, silent, and back"; for q in off vibrate silent; do $A logcat -c; setp nusach=sfard quiet=$q; echo "  $q, before:"; ringer; key 10 4; echo "  in the prayer:"; ringer; key 4 4; echo "  after it:"; ringer; done
-  key 10 4; key 3 5; echo "  left by the home key:"; ringer; launch 4; echo "  and in it again:"; ringer; key 26 5; echo "  the screen off:"; ringer; key 26 3; key 82 3; ringer
+  key 10 4; key 3 5; echo "  left by the home key:"; ringer; launch 4; echo "  and in it again:"; ringer;
+  # not the power key: with its screen off this emulator does not answer any more (the sound stays as it was in the prayer, seen once)
   $A shell am force-stop il.hegyonlibi; sleep 2; echo "  the app was killed in the prayer:"; ringer; launch 5; echo "  and opened again:"; ringer
   hold 6 1; key 10 4; $A shell input keyevent 82; sleep 1; key 4 1
   step "touch: stops the scrolling and goes on with it"; setp nusach=sfard; key 8 4; $A logcat -c; key 7 3; $A shell input tap 120 200; sleep 2; $A shell input tap 120 200; sleep 3; $A shell input tap 120 200; sleep 1; quicklog 6
