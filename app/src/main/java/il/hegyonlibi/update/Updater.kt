@@ -24,6 +24,7 @@ import javax.net.ssl.HttpsURLConnection
  */
 object Updater {
     private const val API = "https://api.github.com/repos/YairDaniel11/Hegyon-Libi/releases/latest"
+    private const val PAGE = "https://github.com/YairDaniel11/Hegyon-Libi/releases"
     const val AUTHORITY = "il.hegyonlibi.apk"
 
     /** A release: its version ("1.5"), what is new in it, and its APK. */
@@ -54,13 +55,14 @@ object Updater {
         (ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).activeNetworkInfo?.isConnected == true
     }.getOrDefault(false)
 
-    private class Answer(val code: Int) : IOException(if (code == 403 || code == 429) "GitHub מגביל כרגע את מספר הבדיקות מהרשת הזאת" else "GitHub החזיר שגיאה $code")
+    private class Answer(val code: Int) : IOException("GitHub החזיר שגיאה $code")
 
     /** Follows the redirections one by one, so that each goes through [Tls], and all of them stay on https. */
-    private fun open(ctx: Context, from: String, accept: String?): HttpURLConnection {
+    private fun open(ctx: Context, from: String, accept: String?, passing: (URL) -> Unit = {}): HttpURLConnection {
         var url = URL(from)
         repeat(8) {
             if (url.protocol != "https") throw IOException("כתובת לא מאובטחת")
+            passing(url)
             val c = url.openConnection() as HttpsURLConnection
             Tls.prepare(c) { ctx.assets.open("update/roots.pem") }
             c.instanceFollowRedirects = false
@@ -83,8 +85,29 @@ object Updater {
 
     /** The latest public release, or null when there is none yet. */
     fun latest(ctx: Context): Release? {
-        val c = try { open(ctx, API, "application/vnd.github+json") } catch (e: Answer) { if (e.code == 404) return null else throw e }
+        val c = try { open(ctx, API, "application/vnd.github+json") } catch (e: Answer) {
+            when (e.code) {
+                404 -> return null
+                // GitHub counts these questions by the address of the network, which many share under a filter
+                403, 429 -> return byPage(ctx)
+                else -> throw e
+            }
+        }
         return read(try { c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() })
+    }
+
+    /** The same by the page of the releases, which leads to the latest one; without its words and its size. */
+    private fun byPage(ctx: Context): Release? {
+        var at = ""
+        open(ctx, "$PAGE/latest", null) { at = it.toString() }.disconnect()
+        android.util.Log.i("hegyon", "[hegyon] update: by the page")
+        return fromPage(at)
+    }
+
+    /** .../releases/tag/v1.5 is version 1.5; without a public version the address is of the list itself. */
+    internal fun fromPage(address: String): Release? {
+        val tag = address.substringAfter("$PAGE/tag/", "").substringBefore('?')
+        return if (parse(tag).isEmpty()) null else Release(tag.removePrefix("v"), "", "$PAGE/download/$tag/hegyon-libi.apk", 0)
     }
 
     internal fun read(json: String): Release {
@@ -98,13 +121,19 @@ object Updater {
 
     // ---------- the file ----------
 
-    /** Where the phone's installer can read it, also on Android 4.4. */
-    internal fun dir(ctx: Context): File = (ctx.getExternalFilesDir("update") ?: File(ctx.filesDir, "update")).apply { mkdirs() }
+    /**
+     * Where the phone's installer can read it, also on Android 4.4, which opens the file by its path. On a phone
+     * with no storage but the app's own, the folder has to let others pass through it.
+     */
+    @android.annotation.SuppressLint("SetWorldReadable")
+    internal fun dir(ctx: Context): File = ctx.getExternalFilesDir("update")?.takeIf { it.isDirectory || it.mkdirs() }
+        ?: File(ctx.filesDir, "update").apply { mkdirs(); if (Build.VERSION.SDK_INT < 24) setExecutable(true, false) }
 
     /** After it was installed, or before another one: nothing is left on the phone. */
     fun clean(ctx: Context) { runCatching { dir(ctx).listFiles()?.forEach { it.delete() } } }
 
     /** Downloads [r]; [progress] gets the percents and returns false to stop. */
+    @android.annotation.SuppressLint("SetWorldReadable")
     fun download(ctx: Context, r: Release, progress: (Int) -> Boolean): File? {
         val f = File(dir(ctx), "hegyon-libi-${parse(r.version).joinToString(".")}.apk")
         if (f.isFile && r.size > 0 && f.length() == r.size) return f
@@ -128,8 +157,7 @@ object Updater {
             if (total > 0 && got != total) { part.delete(); throw IOException("ההורדה לא הושלמה") }
         } finally { c.disconnect() }
         if (!part.renameTo(f)) throw IOException("לא הצלחתי לשמור את הקובץ")
-        @Suppress("SetWorldReadable")
-        f.setReadable(true, false)   // the installer of an old Android reads the file itself
+        if (Build.VERSION.SDK_INT < 24) f.setReadable(true, false)   // the installer of an old Android reads the file itself
         return f
     }
 

@@ -12,12 +12,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     # The emulator test in parts at the same time: "news" and "short" are what is new in this version,
-    # "update" the check for an update (also on Android 14), "full" all the rest. "[short]" in the message of a commit: without "full"; "[news]": only what is newest.
+    # "update" the check for an update (also with a memory card and on Android 14), "full" all the rest. "[short]" in the message of a commit: without "full"; "[news]": only what is newest;
+    # "[update]": only the update.
     # A run by hand makes the draft, so it is one job: "short".
     strategy:
       fail-fast: false
       matrix:
-        smoke: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["short"]' || contains(github.event.head_commit.message, '[news]') && '["news1", "news2", "update", "update34"]' || contains(github.event.head_commit.message, '[short]') && '["news1", "news2", "update", "update34", "short"]' || '["news1", "news2", "update", "update34", "short", "full"]') }}
+        smoke: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["short"]' || contains(github.event.head_commit.message, '[update]') && '["update", "updatesd", "update34"]' || contains(github.event.head_commit.message, '[news]') && '["news1", "news2", "update", "updatesd", "update34"]' || contains(github.event.head_commit.message, '[short]') && '["news1", "news2", "update", "updatesd", "update34", "short"]' || '["news1", "news2", "update", "updatesd", "update34", "short", "full"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -110,6 +111,7 @@ jobs:
           arch: ${{ matrix.smoke == 'update34' && 'x86_64' || 'x86' }}
           ram-size: ${{ matrix.smoke == 'update34' && '3072M' || '512M' }}
           disable-animations: false
+          sdcard-path-or-size: ${{ matrix.smoke == 'updatesd' && '64M' || '' }}
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: case "$SMOKE" in update*) python3 -m pip install -q pillow --break-system-packages; PYTHONIOENCODING=utf-8 timeout 2400 python3 -u tools/device/update.py $(adb shell getprop ro.build.version.sdk | tr -d '\r') this.apk higher.apk lower.apk;; *) bash tools/device/smoke.sh 2>&1 | grep --line-buffered -v "has text relocations";; esac
       - uses: actions/upload-artifact@v4

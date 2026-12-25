@@ -52,7 +52,7 @@ class UpdateDialog(private val act: MainActivity) {
         val col = ui.vertical()
         col.addView(ui.note("הגרסה המותקנת: $now" + if (r.size > 0) "\nגודל ההורדה: ${(r.size + 999_999) / 1_000_000} מ״ב" else ""))
         // the notes are written for a page of GitHub
-        val news = r.notes.replace(Regex("\\[([^\\]]*)]\\([^)]*\\)"), "$1").replace(Regex("[*`#]+ ?"), "").trim()
+        val news = r.notes.replace(Regex("\\[([^\\]]*)]\\([^)]*\\)"), "$1").replace(Regex("(?m)^#+ *|[*`]+"), "").trim()
         if (news.isNotEmpty()) col.addView(ui.note(if (news.length > 700) news.take(700).substringBeforeLast('\n') + "\n…" else news))
         ui.dialog("יש גרסה חדשה: ${r.version}", col, "הורדה והתקנה", { download(r); true }, cancelLabel = "לא עכשיו")
     }
@@ -77,7 +77,8 @@ class UpdateDialog(private val act: MainActivity) {
         is Updater.Refused -> e.message
         is java.net.UnknownHostException, is java.net.ConnectException, is java.net.SocketTimeoutException -> "אין תשובה מ-GitHub"
         is javax.net.ssl.SSLException -> "החיבור ל-GitHub לא אומת"
-        else -> e?.message ?: "שגיאה לא ידועה"
+        // the app's own words, and not those of the system, which are in English
+        else -> e?.message?.takeIf { m -> m.any { it in 'א'..'ת' } } ?: "החיבור נקטע"
     }
 
     @SuppressLint("InlinedApi")

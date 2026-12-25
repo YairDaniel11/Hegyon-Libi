@@ -19,6 +19,13 @@ class UpdaterTest {
         assertFalse(Updater.newer("", "1.4"))
     }
 
+    @Test fun aReleaseByItsPage() {
+        val page = "https://github.com/YairDaniel11/Hegyon-Libi/releases"
+        val r = Updater.fromPage("$page/tag/v1.5")!!
+        assertEquals("1.5" to "$page/download/v1.5/hegyon-libi.apk", r.version to r.url)
+        assertEquals(null, Updater.fromPage(page))
+    }
+
     @Test fun aRelease() {
         val r = Updater.read("""{"tag_name":"v1.5","body":"חדש","assets":[{"name":"x.txt","browser_download_url":"no"},{"name":"hegyon-libi.apk","size":7,"browser_download_url":"https://github.com/a"}]}""")
         assertEquals(listOf("1.5", "חדש", "https://github.com/a", 7L), listOf(r.version, r.notes, r.url, r.size))
