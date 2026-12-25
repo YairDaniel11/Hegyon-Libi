@@ -118,7 +118,7 @@ class SettingsPage(act: MainActivity) : ListPage(act, "הגדרות") {
                     ui.input("מאיזה פרק מתחילים היום?", "1", "113 או קיג", okLabel = "אישור", digits = true) { c ->
                         val ch = Gematria.parse(c)
                         if (ch == null || ch !in 1..150) { ui.toast("פרק בין 1 ל-150, או בין א ל-קנ"); return@input false }
-                        startAt(Tehillim.ofCount(n), (ch - 1) / n); true
+                        startAt(Tehillim.ofCount(n, ch), 0); true
                     }
                     true
                 }

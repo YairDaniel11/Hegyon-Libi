@@ -22,9 +22,10 @@ object Tehillim {
 
     val MODES = listOf("month" to "לפי ימי החודש", "week" to "לפי ימי השבוע", "books" to "ספר בכל יום", "count" to "מספר פרקים ביום")
 
-    /** "count:5": five chapters a day. */
-    fun ofCount(chapters: Int) = "count:$chapters"
-    fun countOf(mode: String): Int? = if (mode.startsWith("count:")) mode.substringAfter(':').toIntOrNull()?.takeIf { it in 1..150 } else null
+    /** "count:5:113": five chapters a day, from chapter 113 on the first day to the end, and then from the beginning. */
+    fun ofCount(chapters: Int, first: Int = 1) = "count:$chapters:$first"
+    fun countOf(mode: String): Int? = if (mode.startsWith("count:")) mode.split(':')[1].toIntOrNull()?.takeIf { it in 1..150 } else null
+    private fun firstOf(mode: String) = mode.split(':').getOrNull(2)?.toIntOrNull()?.takeIf { it in 1..150 } ?: 1
 
     /** Verses of one chapter that are said together; the whole of it unless [verses] says otherwise. */
     data class Part(val ch: Int, val verses: IntRange = 1..Int.MAX_VALUE)
@@ -65,8 +66,15 @@ object Tehillim {
 
     fun on(date: LocalDate, israel: Boolean, mode: String, from: Int): Pair<String, List<Part>> {
         counted(mode)?.let { all ->
+            countOf(mode)?.let { n ->
+                // the first time through, from the chapter that was chosen; only then does the whole book turn
+                val rest = (firstOf(mode)..150).chunked(n) { c -> c.map { Part(it) } }
+                val day = date.toEpochDay() - from
+                val parts = if (day in rest.indices) rest[day.toInt()] else all[turn(day, if (day < 0) 0 else rest.size, all.size)]
+                return chapters(parts) to parts
+            }
             val i = turn(date.toEpochDay(), from, all.size)
-            return (if (mode == "books") "ספר ${ORDINALS[i]}" else chapters(all[i])) to all[i]
+            return "ספר ${ORDINALS[i]}" to all[i]
         }
         return if (mode == "week") (date.dayOfWeek.value % 7).let { "יום ${ORDINALS[it]}" to BY_WEEK[it] }
         else ZmanimCalc.jewishCalendar(date, israel).let {

@@ -33,14 +33,21 @@ class TehillimTest {
         for (n in listOf(1, 5, 7, 149, 150)) assertEquals(whole, said(Tehillim.counted(Tehillim.ofCount(n))!!.flatten()))
         assertEquals(listOf(150, 30, 22, 1), listOf(1, 5, 7, 150).map { Tehillim.counted(Tehillim.ofCount(it))!!.size })
         assertEquals(null, Tehillim.counted("month")); assertEquals(null, Tehillim.countOf("count:0")); assertEquals(null, Tehillim.countOf("count:x"))
-        // started on 25 December 2026 with the second portion: ו to י
+        // started on 25 December 2026 with the second book, or with chapter ו
         val day = LocalDate.of(2026, 12, 25)
         val from = day.toEpochDay().toInt() - 1
-        fun on(n: Int, mode: String = "count:5") = Tehillim.on(day.plusDays(n), true, mode, from).first
+        fun on(n: Int, mode: String = "count:5:6", at: Int = from + 1) = Tehillim.on(day.plusDays(n), true, mode, at).first
         assertEquals(listOf("פרקים ו–י", "פרקים יא–טו", "פרקים קמו–קנ", "פרקים א–ה", "פרקים ו–י"), listOf(0, 1, 28, 29, 30).map { on(it) })
-        assertEquals("a day before the beginning", "פרקים קמו–קנ", on(-2))
-        assertEquals(listOf("ספר שני", "ספר חמישי", "ספר ראשון"), listOf(0, 3, 4).map { on(it, "books") })
-        assertEquals("פרק ב", on(0, "count:1"))
+        assertEquals("a day before the beginning", "פרקים קמו–קנ", on(-1))
+        // from the very chapter that was chosen, to the end of the book, and again from its beginning
+        assertEquals(listOf("פרקים קיג–קיז", "פרקים קיח–קכב", "פרקים קמח–קנ", "פרקים א–ה", "פרקים קמו–קנ", "פרקים א–ה"), listOf(0, 1, 7, 8, 37, 38).map { on(it, "count:5:113") })
+        for (n in listOf(1, 4, 7, 150)) for (first in listOf(1, 2, 149, 150)) {
+            val days = (0..320).map { Tehillim.on(day.plusDays(it), true, Tehillim.ofCount(n, first), from + 1).second }
+            assertEquals(first, days[0].first().ch)
+            days.zipWithNext { a, b -> assertEquals(a.last().ch % 150 + 1, b.first().ch) }
+        }
+        assertEquals(listOf("ספר שני", "ספר חמישי", "ספר ראשון"), listOf(0, 3, 4).map { on(it, "books", from) })
+        assertEquals("פרק ב", on(0, "count:1", from))
         assertEquals("יום שישי", on(0, "week"))
         assertEquals("יום טו לחודש", on(0, "month").filter { it != '״' })
     }

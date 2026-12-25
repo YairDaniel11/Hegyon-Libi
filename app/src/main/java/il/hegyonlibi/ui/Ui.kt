@@ -503,8 +503,13 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             })
-            // the middle key, when the keyboard has no use for it: on to the button, and a second press takes it
+            // the middle key, when the keyboard has no use for it: on to the button, and a second press takes it.
+            // And ▼: a list that has to scroll, as over an open keyboard, does not look for the button outside it.
             e.setOnKeyListener { _, code, ev ->
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN && e.nextFocusDownId == R.id.ok) {
+                    if (ev.action == KeyEvent.ACTION_DOWN) d.findViewById<View>(R.id.ok)?.requestFocus()
+                    return@setOnKeyListener true
+                }
                 if (code != KeyEvent.KEYCODE_DPAD_CENTER || e.text.isBlank()) return@setOnKeyListener false
                 if (ev.action == KeyEvent.ACTION_UP) { hideKeyboard(e); d.findViewById<View>(R.id.ok)?.requestFocus() }
                 true
