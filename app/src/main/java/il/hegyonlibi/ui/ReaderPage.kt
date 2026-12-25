@@ -376,13 +376,27 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         val px = if (dir > 0) {
             val (tops, bottoms) = lines()
             val more = list.lastVisiblePosition < list.count - 1
-            Turn.down(tops, bottoms, now, then, list.height, if (more) list.getChildAt(list.childCount - 1).bottom else null)
+            val px = Turn.down(tops, bottoms, now, then, list.height, if (more) list.getChildAt(list.childCount - 1).bottom else null)
+            if (px == 0 && !more) { afterTheEnd(); return }
+            px
         } else up(now, then)
         android.util.Log.i("hegyon", "[hegyon] page $dir: $px px, edge $now to $then of ${list.height}")
         if (px == 0) return
         if (hides && !bare && list.canScrollVertically(dir)) bar(dir < 0)
         paging = true
         glide.press(dir, px, viewH() * 2)
+        roll()
+    }
+
+    /** The last line does not stay on the edge of the screen: an empty line is seen under it, and so it is clear that this is the end. */
+    private fun afterTheEnd() {
+        val last = list.getChildAt(list.childCount - 1) as? TextView ?: return
+        val px = Turn.after(last.bottom, last.lineHeight, list.height)
+        android.util.Log.i("hegyon", "[hegyon] the end: $px px more")
+        if (px == 0) return
+        paging = false
+        glide.press(1, px, viewH())
+        glide.release()
         roll()
     }
 

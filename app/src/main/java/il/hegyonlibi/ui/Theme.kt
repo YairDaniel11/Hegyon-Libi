@@ -40,7 +40,12 @@ data class Theme(
     val larger: Float = 0f,
     /** Buttons and the card of the present prayer turn to [focusFill] with [focusText] in focus, instead of keeping the accent. */
     val softFocus: Boolean = false,
-)
+) {
+    /** Behind the row that is chosen now, in a list to choose from: a plain gray, darker than the other rows (in a dark theme, lighter). */
+    val chosen: Int get() = if (dark) 0xFF53575E.toInt() else 0xFFABB0B7.toInt()
+    /** The ring around it when it has the focus too. */
+    val chosenRing: Int get() = if (Ui.contrast(accent, chosen) >= 3.0) accent else text
+}
 
 object Themes {
     private fun c(v: Long) = v.toInt()

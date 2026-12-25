@@ -24,6 +24,9 @@ object Turn {
         return target - then
     }
 
+    /** When everything has been seen: down to an empty line of height [blank] after the last one, whose bottom is at [end]; 0 if it is there already. */
+    fun after(end: Int, blank: Int, height: Int): Int = (end + blank - height).coerceAtLeast(0)
+
     /**
      * Pixels to go up so that the last line that is hidden (or cut) above becomes the last one of
      * the page before. [above]: the bottom of the text over the lines that are laid out.

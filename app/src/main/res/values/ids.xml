@@ -3,4 +3,6 @@
     <!-- what a press on a view does, and what kind of view it is (ui/Ui.kt, ui/Morph.kt) -->
     <item name="act" type="id" />
     <item name="kind" type="id" />
+    <!-- the button of a window that takes what was typed or chosen -->
+    <item name="ok" type="id" />
 </resources>

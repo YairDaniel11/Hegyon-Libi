@@ -84,3 +84,12 @@ class TurnTest {
         assertEquals("all is seen", 0, Turn.down(intArrayOf(10, 40), intArrayOf(40, 70), 0, 0, 300, null))
     }
 }
+
+class TheEndTest {
+    @org.junit.Test fun anEmptyLineAfterTheLast() {
+        // the last line on the edge of a screen of 300: a whole line more
+        org.junit.Assert.assertEquals(30, Turn.after(300, 30, 300))
+        org.junit.Assert.assertEquals(10, Turn.after(280, 30, 300))
+        org.junit.Assert.assertEquals("the end is higher up", 0, Turn.after(200, 30, 300))
+    }
+}

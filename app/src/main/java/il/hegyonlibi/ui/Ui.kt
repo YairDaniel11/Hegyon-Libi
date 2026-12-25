@@ -62,12 +62,16 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
     private fun focused(radiusDp: Int): Drawable =
         if (t.focusRing) rounded(t.focusFill, radiusDp, 3, accent) else rounded(t.focusFill, radiusDp)
 
+    /** The chosen row in focus: the ring of the focus around the gray of the choice, so both are seen. */
+    private fun chosenFocused(radiusDp: Int): Drawable = rounded(t.chosen, radiusDp, 4, t.chosenRing)
+
     /** Background with a visible focus and a pressed state. "Activated" looks like the focus: the row marked in the picture of a theme. */
     fun selectable(fill: Int, radiusDp: Int = t.radius): Drawable = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_focused, android.R.attr.state_selected), chosenFocused(radiusDp))
         addState(intArrayOf(android.R.attr.state_focused), focused(radiusDp))
         addState(intArrayOf(android.R.attr.state_activated), focused(radiusDp))
         addState(intArrayOf(android.R.attr.state_pressed), rounded(if (t.focusRing) blend(fill, accent, 0.28f) else t.focusFill, radiusDp))
-        addState(intArrayOf(android.R.attr.state_selected), resting(blend(fill, accent, if (t.softFocus) 0.08f else 0.20f), radiusDp))
+        addState(intArrayOf(android.R.attr.state_selected), rounded(t.chosen, radiusDp))
         addState(intArrayOf(), resting(fill, radiusDp))
     }
 
@@ -129,12 +133,16 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
             }
         }
 
-    /** A text color that changes with the focus of the row it sits in (filled focus styles). */
-    fun stateColor(normal: Int): android.content.res.ColorStateList =
-        if (t.focusRing) android.content.res.ColorStateList.valueOf(normal)
-        else android.content.res.ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf(android.R.attr.state_activated), intArrayOf(android.R.attr.state_pressed), intArrayOf()),
-            intArrayOf(t.focusText, t.focusText, t.focusText, normal))
+    /** A text color that changes with the row it sits in: chosen (on gray), or in focus (filled focus styles). */
+    fun stateColor(normal: Int): android.content.res.ColorStateList {
+        val gray = if (contrast(normal, t.chosen) >= 4.5) normal else t.text
+        val focus = if (t.focusRing) normal else t.focusText
+        return android.content.res.ColorStateList(
+            // in the order of [selectable]
+            arrayOf(intArrayOf(android.R.attr.state_focused, android.R.attr.state_selected), intArrayOf(android.R.attr.state_focused),
+                intArrayOf(android.R.attr.state_activated), intArrayOf(android.R.attr.state_pressed), intArrayOf(android.R.attr.state_selected), intArrayOf()),
+            intArrayOf(gray, focus, focus, focus, gray, normal))
+    }
 
     /** A text inside a focusable row: follows the row's focus. */
     fun inRow(v: TextView, normal: Int): TextView = v.apply { isDuplicateParentStateEnabled = true; setTextColor(stateColor(normal)) }
@@ -362,7 +370,7 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(4) })
         }
         if (ok != null) {
-            bar.addView(button(okLabel ?: "אישור", primary = true, key = "dlg:ok") { if (ok()) d.dismiss() },
+            bar.addView(button(okLabel ?: "אישור", primary = true, key = "dlg:ok") { if (ok()) d.dismiss() }.apply { id = R.id.ok },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         panel.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -398,7 +406,7 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
     }
 
     /**
-     * Pick one item from a list. The current item is highlighted and focused. [numbered]: each has
+     * Pick one item from a list. The current item has a background of its own ([Theme.chosen]) and the focus. [numbered]: each has
      * its number, and typing it on the keys picks it (a number of two digits: one after the other).
      */
     fun choose(title: String?, items: List<CharSequence>, selected: Int = -1, subs: List<String?>? = null,
@@ -409,7 +417,7 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
         items.forEachIndexed { i, item ->
             val label: CharSequence = if (numbered) "${i + 1}. $item" else item
             // an explanation of a choice is read before it is made: half a size larger than elsewhere
-            val r = row(if (i == selected) android.text.SpannableStringBuilder("✓ ").append(label) else label, subs?.getOrNull(i), null, "pick:$i", subSize = subSp + 0.5f) {
+            val r = row(label, subs?.getOrNull(i), null, "pick:$i", subSize = subSp + 0.5f) {
                 d?.dismiss(); onPick(i)
             }
             if (i == selected) r.isSelected = true
@@ -444,24 +452,19 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
         }
     }
 
-    /** Several items on or off. [onDone] gets the chosen indexes, and returns false to keep the dialog open. */
+    /** Several items on or off: those that are on have the background of a choice. [onDone] gets the chosen indexes, and returns false to keep the dialog open. */
     fun chooseMany(title: String, items: List<String>, chosen: Set<Int>, onDone: (Set<Int>) -> Boolean): Dialog {
         val state = chosen.toMutableSet()
         val list = vertical()
         items.forEachIndexed { i, name ->
             lateinit var r: LinearLayout
-            lateinit var box: CheckBox
-            fun say() { r.contentDescription = name + if (i in state) ", נבחר" else ", לא נבחר" }
+            fun say() { r.isSelected = i in state; r.contentDescription = name + if (i in state) ", נבחר" else ", לא נבחר" }
             r = row(name, key = "many:$i") {
                 if (i in state) state.remove(i) else state.add(i)
-                box.on = i in state
                 say()
             }
-            val tv = (r.getChildAt(0) as LinearLayout).getChildAt(0) as TextView
-            box = CheckBox(tv, i in state)
-            tv.setCompoundDrawablesRelative(box, null, null, null)
-            tv.compoundDrawablePadding = dp(8)
             say()
+            if (i == items.lastIndex) r.nextFocusDownId = R.id.ok
             list.add(r, bottom = 3)
         }
         return dialog(title, list, "שמירה", { onDone(state) }).also { list.getChildAt(0)?.let { r -> r.post { r.requestFocus() } } }
@@ -487,9 +490,26 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
                 e.requestFocus()
             }
             col.add(b, top = 6)
+            b.nextFocusDownId = R.id.ok
         }
         if (help != null) col.add(note(help))
         val d = dialog(title, col, okLabel, { ok(e.text.toString()) })
+        // after something was typed, the next stop is the button that takes it, not the one that cancels
+        fun next() { e.nextFocusDownId = if (!digits || e.text.isNotBlank()) R.id.ok else View.NO_ID }
+        next()
+        if (!multiline) {
+            e.addTextChangedListener(object : android.text.TextWatcher {
+                override fun afterTextChanged(s: android.text.Editable?) = next()
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            })
+            // the middle key, when the keyboard has no use for it: on to the button, and a second press takes it
+            e.setOnKeyListener { _, code, ev ->
+                if (code != KeyEvent.KEYCODE_DPAD_CENTER || e.text.isBlank()) return@setOnKeyListener false
+                if (ev.action == KeyEvent.ACTION_UP) { hideKeyboard(e); d.findViewById<View>(R.id.ok)?.requestFocus() }
+                true
+            }
+        }
         e.requestFocus()
         if (!multiline) e.setOnEditorActionListener { _, a, _ ->
             if (a == EditorInfo.IME_ACTION_DONE) { if (ok(e.text.toString())) d.dismiss(); true } else false
@@ -536,6 +556,7 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
         val col = vertical()
         col.add(row)
         col.add(note("שעה (0–23) ודקות (0–59), בספרות"))
+        for (e in listOf(h, m)) e.nextFocusDownId = R.id.ok
         val d = dialog(title, col, "אישור", {
             val hh = h.text.toString().toIntOrNull()
             val mm = m.text.toString().toIntOrNull()
@@ -610,38 +631,4 @@ class OneLine(ctx: Context) : TextView(ctx) {
         }
         super.onMeasure(w, h)
     }
-}
-
-/** The mark of a row that can be chosen with others, drawn in the color of its words (the signs ☑ and ☐ are not in the fonts of Android 4.4). */
-private class CheckBox(private val of: TextView, on: Boolean) : android.graphics.drawable.Drawable() {
-    var on = on
-        set(v) { field = v; invalidateSelf() }
-    private val size = (of.textSize * 1.05f).toInt()
-    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        style = android.graphics.Paint.Style.STROKE
-        strokeCap = android.graphics.Paint.Cap.ROUND
-        strokeJoin = android.graphics.Paint.Join.ROUND
-    }
-
-    init { setBounds(0, 0, size, size) }
-
-    override fun draw(c: android.graphics.Canvas) {
-        val b = bounds
-        val s = b.width().toFloat()
-        val w = s / 11
-        paint.color = of.currentTextColor
-        paint.strokeWidth = w
-        c.drawRoundRect(android.graphics.RectF(b.left + w, b.top + w, b.right - w, b.bottom - w), s / 6, s / 6, paint)
-        if (!on) return
-        paint.strokeWidth = w * 1.7f
-        c.drawPath(android.graphics.Path().apply {
-            moveTo(b.left + s * 0.27f, b.top + s * 0.52f); lineTo(b.left + s * 0.44f, b.top + s * 0.69f); lineTo(b.left + s * 0.74f, b.top + s * 0.33f)
-        }, paint)
-    }
-
-    override fun getIntrinsicWidth() = size
-    override fun getIntrinsicHeight() = size
-    override fun setAlpha(alpha: Int) {}
-    override fun setColorFilter(f: android.graphics.ColorFilter?) {}
-    @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }

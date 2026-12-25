@@ -11,12 +11,13 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # The emulator test in two parts at the same time: "short" is what is new in this version,
-    # "full" all the rest. "[short]" in the message of a commit, or a run by hand: only the first.
+    # The emulator test in parts at the same time: "news" and "short" are what is new in this version,
+    # "full" all the rest. "[short]" in the message of a commit: without "full"; "[news]": only the first.
+    # A run by hand makes the draft, so it is one job: "short".
     strategy:
       fail-fast: false
       matrix:
-        smoke: ${{ fromJSON((github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[short]')) && '["short"]' || '["short", "full"]') }}
+        smoke: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["short"]' || contains(github.event.head_commit.message, '[news]') && '["news"]' || contains(github.event.head_commit.message, '[short]') && '["news", "short"]' || '["news", "short", "full"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

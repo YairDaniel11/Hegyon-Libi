@@ -43,7 +43,10 @@ class ThemePage(act: MainActivity) : ListPage(act, "ערכת נושא") {
         }
         val head = own.horizontal()
         head.addView(own.text(name, own.titleSp, t.text, bold = true, lines = 2), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (style == Themes.known(p.style)) head.addView(own.text("✓ נבחרה", own.subSp, if (Ui.contrast(t.accent, t.bg) >= 4.5) t.accent else t.text, bold = true, lines = 1))
+        if (style == Themes.known(p.style)) head.addView(own.text("נבחרה", own.subSp, t.text, bold = true, lines = 1).apply {
+            background = own.rounded(t.chosen, 14)
+            setPadding(own.dp(10), own.dp(3), own.dp(10), own.dp(3))
+        })
         card.addView(head)
         val strip = own.horizontal().apply { setPadding(0, own.dp(6), 0, 0) }
         for ((i, color) in listOf(t.barBg, t.accent, t.focusFill, t.surface).withIndex())

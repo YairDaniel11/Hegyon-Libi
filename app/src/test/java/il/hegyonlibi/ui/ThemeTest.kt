@@ -23,6 +23,10 @@ class ThemeTest {
             need("other buttons", t.text, Ui.blend(t.surface, t.text, if (t.dark) 0.14f else 0.09f), 7.0)
             need("focused row", t.focusText, t.focusFill, 6.0)
             if (t.focusRing) need("focus ring", t.accent, t.surface, 4.5)
+            // the row that is chosen, alone and in focus: read, seen among the others, and its ring seen on it
+            need("chosen row", t.text, t.chosen, 6.0); need("chosen row among the others", t.chosen, t.surface, 1.3); need("chosen row on the page", t.chosen, t.bg, 1.5)
+            need("ring of a chosen row", t.chosenRing, t.chosen, 3.0)
+            if (!t.focusRing) need("chosen is not focus", t.chosen, t.focusFill, 1.15)
             need("nearest time", t.soon, t.surface, 4.5)
             need("keys bar", t.barText, t.barBg, 6.0)
             need("headings in a prayer", t.readerAccent, t.readerBg, 4.5)

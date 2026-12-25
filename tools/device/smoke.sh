@@ -70,11 +70,11 @@ notes2() {
   echo "  zmanim, two days on:"; item page:zmanim 3; key 11 1; key 11 1; inplace 2; texts | head -3
   echo "  the calendar:"; item page:calendar 3; key 11 1; inplace 1; texts | head -3
   step "the settings: the first group"; setp style=clean mode=light; item page:settings 3; texts | head -12; see 80-settings
-  step "line spacing: from 1 down to 0.5, then up"; item page:look 3; tapby "ריווח שורות: הקטנה"; value lineSpacing; tapby "ריווח שורות: הקטנה"; value lineSpacing; texts | grep -A2 "ריווח"; tapby "ריווח שורות: הקטנה"; value lineSpacing; for i in 1 2 3; do tapby "ריווח שורות: הגדלה"; value lineSpacing; done; inplace 1
-  for v in 5 7 10; do setp lineSpacing=$v; key 8 5; key 11 1; key 11 1; see "81-spacing-$v"; done; setp; item page:look 3; see 81-look; setp style=classic mode=light; item page:settings 3; see 81-classic; item page:about 3; key 20 1; key 20 1; see 81-about-2
+  step "line spacing: from 1 down to 0.7, then up; 0.5 of an older version"; item page:look 3; tapby "ריווח שורות: הקטנה"; value lineSpacing; tapby "ריווח שורות: הקטנה"; value lineSpacing; texts | grep -A2 "ריווח"; tapby "ריווח שורות: הקטנה"; value lineSpacing; for i in 1 2 3; do tapby "ריווח שורות: הגדלה"; value lineSpacing; done; inplace 1
+  for v in 7 9 10; do setp lineSpacing=$v; key 8 5; key 11 1; key 11 1; see "81-spacing-$v"; done; setp; item page:look 3; see 81-look; setp style=classic mode=light; item page:settings 3; see 81-classic; item page:about 3; key 20 1; key 20 1; see 81-about-2
   step "a theme: its picture, back, then taken"; setp style=clean mode=light; item page:theme 3; texts | head -8; see 82-themes; key 20 1; key 20 1; key 20 1; key 20 1; key 20 1; see 82-themes-2; item page:theme 3
   key 20 1; key 20 1; key 20 1; key 23 3; texts | head -20; see 83-picture; key 4 2; echo "  after back:"; value style; texts | head -2
-  key 23 3; key 23 4; echo "  after the second press:"; value style; texts | grep "✓\|ערכת"; $A logcat -d | tr -d '\r' | grep "theme .* chosen" | tail -1
+  key 23 3; key 23 4; echo "  after the second press:"; value style; texts | grep "נבחרה\|ערכת"; $A logcat -d | tr -d '\r' | grep "theme .* chosen" | tail -1
   key 20 1; key 23 3; tapby "בחירה"; echo "  by touch:"; value style
   step "דיו: a row in focus"; for m in light dark; do setp style=dyo mode=$m; item page:settings 3; key 20 1; key 20 1; look "84-dyo-$m" colors ""; see "84-dyo-$m"; key 4 2; key 20 1; see "85-dyo-home-$m"; done; setp style=dyo mode=light; see 85-dyo-hero
   step "te'amim: the explanation is in the list"; setp style=clean mode=light; item page:settings 3; find "טעמי המקרא"; texts; see 87-teamim; key 4 1
@@ -100,7 +100,7 @@ alarm() { $A shell dumpsys alarm | tr -d '\r' | grep -A3 "il.hegyonlibi" | grep 
 notes3() {
   real
   step "a page is turned by whole lines: down to the end and up again, in fonts, sizes and spacings"
-  for v in "font=david fontSize=22 lineSpacing=10" "font=david fontSize=34 lineSpacing=15" "font=rashi fontSize=16 lineSpacing=7" "font=ezra fontSize=27 lineSpacing=5" "font=frank fontSize=22 lineSpacing=20 hideBar=false" "font=david fontSize=24 lineSpacing=12 fullScreen=true" "font=keter fontSize=22 justify=true showKeys=false"; do
+  for v in "font=david fontSize=22 lineSpacing=10" "font=david fontSize=34 lineSpacing=15" "font=rashi fontSize=16 lineSpacing=7" "font=ezra fontSize=27 lineSpacing=8" "font=frank fontSize=22 lineSpacing=20 hideBar=false" "font=david fontSize=24 lineSpacing=12 fullScreen=true" "font=keter fontSize=22 justify=true showKeys=false"; do
     setp nusach=sfard teamim=usual $v; key 10 5; $A logcat -c; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do key 15 1; done; for i in 1 2 3 4 5 6 7 8 9 10; do key 9 1; done
     $A logcat -d | tr -d '\r' > "$OUT/pages.txt"; echo "  $v:"; python3 tools/device/look.py pages "$OUT/pages.txt"; done
   step "the same, quickly: five presses one after the other"; setp nusach=sfard; key 10 5; $A logcat -c; $A shell "input keyevent 15; input keyevent 15; input keyevent 15; input keyevent 15; input keyevent 15"; sleep 2; $A logcat -d | tr -d '\r' | grep "\[hegyon\] \(page\|seen\)" | sed 's/^.*\[hegyon\]/   /'
@@ -223,6 +223,13 @@ news() {
   $A shell date -s "$now" >/dev/null
   step "תהילים: five chapters a day, from chapter 113"; setp; item page:settings 3; find "חלוקת התהילים היומי"; texts; see 67-tehillim; tapby "מספר פרקים ביום"; $A shell input text 5; sleep 1; tapby "המשך"; $A shell input keyevent 67 67; $A shell input text 113; sleep 1; see 67-tehillim-2; tapby "אישור"; value tehillimMode; value tehillimFrom; texts | grep -A1 "חלוקת"; item page:tehillim 3; texts | head -5; item teh:today 4; texts | head -4
   setp tehillimMode=books tehillimFrom=20800; item page:tehillim 3; texts | head -4
+  step "a chapter by its number: after it is typed the focus is on פתיחה, by ▼ and by the middle key"; $A shell setprop log.tag.hegyon.keys DEBUG
+  for k in 20 23; do setp; item page:tehillim 3; find "פרק מסוים"; $A shell input text 113; sleep 2; key $k 2; texts | grep "\* "; done; see 72-chapter; key 23 4; echo "  it opened:"; texts | head -3; setp; item page:tehillim 3; find "פרק מסוים"; key 20 1; echo "  ▼ with nothing typed:"; texts | grep "\* "; $A shell setprop log.tag.hegyon.keys INFO
+  step "the chosen row: gray, with no ✓; the focus on it and on another"
+  for v in "style=clean mode=light" "style=night mode=light" "style=classic mode=dark" "style=dyo mode=light" "style=pehham mode=dark" "style=clean mode=light night=on nightFilter=strong nightLight=6"; do setp $v; key 19; item page:zmanim 3; key 23 2; n="73-chosen-$(echo $v | tr -dc 'a-z0-9')"; see "$n"; key 20 1; key 20 1; see "$n-2"; done; texts | grep -c "✓"; item page:theme 3; see 73-theme
+  setp; item page:zmanim 3; key 23 2; find "באילו ימים: כל יום"; find "יום שלישי, נבחר"; sleep 1; see 73-days; key 4 1
+  step "after the end of a prayer: an empty line"; for f in 22 27; do setp nusach=sfard fontSize=$f; item x:asher_yatzar 3; key 15 1; key 15 1; item x:meein_shalosh 4; $A logcat -c; for i in $(seq 1 14); do key 15 1; done; $A logcat -d | tr -d '\r' | grep "\[hegyon\] the end" | head -2 | sed 's/^.*\[hegyon\]/   /'; see "74-end-$f"; done
+  step "0.5 between the lines, of an older version, is 0.7 now"; setp lineSpacing=5; item page:look 3; texts | grep -A2 "ריווח"; key 4 1; key 10 4; key 11 1; key 11 1; see 75-spacing
   step "the settings, and the words of the new rows"; $A shell setprop log.tag.hegyon.audit DEBUG
   for st in clean classic yam; do $A logcat -c; setp style=$st mode=light fullScreen=true quiet=vibrate tehillimAt=540 omerReminder=true alert=true night=on tehillimMode=count:5; for pg in settings rows more zmanim look about; do item page:$pg 2; done; $A logcat -d | tr -d '\r' | grep "\[hegyon\] cut" | sed 's/^.*\[hegyon\]/   /' | sort | uniq -c | head -20; done; $A shell setprop log.tag.hegyon.audit INFO
   item page:settings 3; for i in $(seq 1 24); do $A shell input keyevent 20; done; sleep 1; see 68-settings; for i in $(seq 1 6); do $A shell input keyevent 20; done; sleep 1; see 68-settings-2; for i in $(seq 1 14); do $A shell input keyevent 20; done; sleep 1; see 68-settings-3; item page:zmanim 3; find "אין כזה" >/dev/null; see 69-zmanim
@@ -231,8 +238,10 @@ news() {
   $A shell date -s 20261229.130000 >/dev/null; setp nusach=ashkenaz teamim=none; key 9 4; key 10 2; key 9 1; key 9 1; key 9 1; for i in 1 2 3 4 5; do texts | grep "אפיים\|שומר ישראל\|תתקבל"; key 9 1; done | awk '!x[$0]++' | cut -c1-60; $A shell date -s "$now" >/dev/null
   usual
 }
+if [ "${SMOKE:-full}" = news ]; then
+  news; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0
+fi
 if [ "${SMOKE:-full}" = short ]; then
-  news
   bars
   baladi
   notes3; setp; key 8 4; key 15 2; texts | head -5; key 4 2; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0

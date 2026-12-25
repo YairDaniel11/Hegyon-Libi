@@ -31,7 +31,7 @@ class Prefs private constructor(ctx: Context) {
     var font: String get() = str("font", "david"); set(v) = setStr("font", v)
     var fontSize: Int get() = int("fontSize", 22); set(v) = setInt("fontSize", v.coerceIn(12, 48))
     /** Line spacing in tenths (15 = 1.5): one of [LINE_STEPS]. */
-    var lineSpacing: Int get() = int("lineSpacing", 10); set(v) = setInt("lineSpacing", v.coerceIn(LINE_STEPS.first(), LINE_STEPS.last()))
+    var lineSpacing: Int get() = int("lineSpacing", 10).coerceAtLeast(LINE_STEPS.first()); set(v) = setInt("lineSpacing", v.coerceIn(LINE_STEPS.first(), LINE_STEPS.last()))
     fun lineStep(dir: Int) { nextStep(lineSpacing, dir)?.let { lineSpacing = it } }
     var showNumbers: Boolean get() = bool("showNumbers", false); set(v) = setBool("showNumbers", v)
     var showKeys: Boolean get() = bool("showKeys", true); set(v) = setBool("showKeys", v)
@@ -175,7 +175,7 @@ class Prefs private constructor(ctx: Context) {
 
     companion object {
         const val DEFAULT_KEYS = "1=shacharit,2=mincha,3=maariv,4=page:tehillim,5=x:birkat_hamazon,6=sec:עלינו לשבח,7=x:asher_yatzar,8=x:tefilat_haderech,9=page:zmanim"
-        val LINE_STEPS = listOf(5, 7) + (10..25)
+        val LINE_STEPS = (7..25).toList()
         /** The step after [now] (dir 1) or before it (-1); null at the end. */
         fun nextStep(now: Int, dir: Int): Int? = if (dir > 0) LINE_STEPS.firstOrNull { it > now } else LINE_STEPS.lastOrNull { it < now }
         @Volatile private var inst: Prefs? = null
