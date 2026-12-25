@@ -215,7 +215,14 @@ news() {
 news3() {
   real; kbd; local now
   step "the rows of the home page"; setp homeOrder=page:zmanim,page:tehillim,shacharit homeHidden=x:asher_yatzar,page:calendar; texts; item page:rows 3; texts | head -24; see 63-rows; find "לוח שנה"; tapby "הצגה"; value homeHidden; find "זמני היום"; tapby "שינוי המקום"; find "אחרי: תהילים"; value homeOrder; see 63-rows-2
-  step "what belongs to today is first in its page"; now=$($A shell date +%Y%m%d.%H%M%S | tr -d '\r')
+  now=$($A shell date +%Y%m%d.%H%M%S | tr -d '\r')
+  step "קבלת שבת: a row on Friday, before and after sunset, and not on the next day; hidden; its page; ערבית and מנחה"
+  for d in 20261224.100000 20261225.080000 20261225.120000 20261225.160000 20261226.080000; do $A shell date -s $d >/dev/null; setp nusach=ashkenaz; echo "  $d:"; texts | sed -n '3,12p' | grep -v "זמן\|ב-[0-9]" | tr '\n' '|'; echo; done
+  $A shell date -s 20261225.120000 >/dev/null; setp nusach=ashkenaz homeHidden=x:kabbalat_shabbat; echo "  hidden: $(texts | grep -c 'קבלת שבת')"; setp nusach=ashkenaz; see 76-friday; key 9 4; key 12 2; texts | tail -8; key 4 1; key 4 2; tapby "קבלת שבת"; texts | head -3; see 76-kabbalat; key 12 2; texts | head -16; see 76-sections; key 4 1
+  $A shell date -s 20261224.100000 >/dev/null; setp nusach=ashkenaz; item page:rows 3; texts | head -12; find "קבלת שבת"; tapby "הסתרה"; value homeHidden
+  $A shell date -s 20261225.160000 >/dev/null; setp nusach=ashkenaz; key 10 4; echo "  ערבית:"; texts | head -4
+  echo "  קינות:"; item x:kinot_tisha_beav 4; key 12 2; texts | head -8; key 4 1
+  step "what belongs to today is first in its page"
   for d in 20271228.160000 20270322.170000 20270811.180000 20261226.150000 20261220.100000 20261229.100000; do $A shell date -s $d >/dev/null; setp nusach=ashkenaz; item page:more 3; echo "  $d:"; texts | head -6; done
   $A shell date -s 20271228.160000 >/dev/null; setp nusach=ashkenaz; item page:more 3; see 64-today; key 23 4; texts | head -3; item page:look 3; find "גופן התפילה"; sleep 1; see 65-fonts; for i in 1 2 3 4 5 6 7 8; do key 20 0; done; sleep 1; see 65-fonts-2; key 4 1
   step "reminders: the words of the Omer; no sound on Friday night; תהילים, not on שבת; what they open"; $A logcat -c

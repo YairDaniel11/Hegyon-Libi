@@ -3,7 +3,7 @@ package il.hegyonlibi.prayer
 /** The rows of the home page in the order that was chosen for them. */
 object HomeOrder {
     /** All of them, as they stand until something is moved. Not each one is there every day. */
-    val ROWS = listOf("shacharit", "mincha", "maariv", "omer", "slichot", "page:tehillim", "x:birkat_hamazon", "sec:עלינו לשבח",
+    val ROWS = listOf("shacharit", "mincha", "x:kabbalat_shabbat", "maariv", "omer", "slichot", "page:tehillim", "x:birkat_hamazon", "sec:עלינו לשבח",
         "x:asher_yatzar", "x:tefilat_haderech", "page:more", "page:zmanim", "page:calendar", "page:settings")
 
     /** Without this one there would be no way back on a phone with no menu key. */

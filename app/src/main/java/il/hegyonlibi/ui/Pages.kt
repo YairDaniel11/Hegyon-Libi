@@ -63,7 +63,8 @@ class MorePage(act: MainActivity) : ListPage(act, "עוד תפילות וברכ�
             c.addView(ui.header("הכול"))
         }
         add(c, ui.row("התפילות שלי", null, null, "x:mine") { act.go("page:mine") })
-        items.groupBy { it.category }.forEach { (cat, list) ->
+        // קבלת שבת is only among what belongs to today
+        items.filter { "x:" + it.id != Catalog.KABBALAT_SHABBAT }.groupBy { it.category }.forEach { (cat, list) ->
             c.addView(ui.header(cat))
             list.forEach { e ->
                 val title = e.title.substringBefore(" (")
@@ -189,7 +190,7 @@ class HomeRowsPage(act: MainActivity) : ListPage(act, "סידור המסך הר�
 
     private companion object {
         /** Rows that are not there every day. */
-        val WHEN = mapOf("omer" to "רק בימי הספירה", "slichot" to "רק בימי הסליחות, בנוסח אשכנז")
+        val WHEN = mapOf("x:kabbalat_shabbat" to "רק ביום שישי ובליל שבת", "omer" to "רק בימי הספירה", "slichot" to "רק בימי הסליחות, בנוסח אשכנז")
     }
 }
 

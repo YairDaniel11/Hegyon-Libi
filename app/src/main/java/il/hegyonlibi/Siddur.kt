@@ -138,10 +138,16 @@ object Catalog {
     fun omerPage(nusach: String, n: Int): Pair<String, List<il.hegyonlibi.engine.Seg>?> =
         Siddur.lib.segs("omer/$nusach/$n")?.let { nusach to it } ?: ("edot_mizrach" to Siddur.lib.segs("omer/edot_mizrach/$n"))
 
+    const val KABBALAT_SHABBAT = "x:kabbalat_shabbat"
+
+    /** From Friday morning to the end of the night of שבת, also after sunset, when the day is already שבת. */
+    fun isKabbalatShabbat(day: Day): Boolean = day.nightFlags?.has("shabbat") == true
+
     /** The extra prayers of this very day, for the top of their page. */
     fun forToday(day: Day): List<String> {
         fun holy(d: LocalDate) = ZmanimCalc.jewishCalendar(d, day.place.israel).isAssurBemelacha
-        return il.hegyonlibi.prayer.ForToday.ids(day.flags, day.nightFlags, day.current, holy(day.night.minusDays(1)) && !holy(day.night))
+        val eve = if (isKabbalatShabbat(day)) listOf("kabbalat_shabbat") else emptyList()
+        return eve + il.hegyonlibi.prayer.ForToday.ids(day.flags, day.nightFlags, day.current, holy(day.night.minusDays(1)) && !holy(day.night))
     }
 
     fun slichotKey(p: Prefs, day: Day): String? = day.flags?.let { Siddur.services.slichotKey(p.nusach, it) }
@@ -182,6 +188,13 @@ object Catalog {
             id == "slichot" -> {
                 r = day.flags?.let { Siddur.services.renderSlichot(p.nusach, it) }
                 title = "סליחות"
+            }
+            id == KABBALAT_SHABBAT -> {
+                // a part of ערבית: by the flags of the night, and what needs ten is left out without a minyan
+                val item = Siddur.extras.item("kabbalat_shabbat") ?: return null
+                r = Siddur.services.renderSegs(Siddur.lib.segs("extras/${item.id}/${Siddur.extras.nusachFor(item, p.nusach)}") ?: return null,
+                    day.nightFlags ?: return null, null)
+                title = item.title
             }
             id.startsWith("x:") -> {
                 val x = id.removePrefix("x:")

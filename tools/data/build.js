@@ -15,9 +15,13 @@ const [SRC, OUT, GOLD] = process.argv.slice(2).map(p => path.resolve(p));
 const ctx = { console, Promise, setTimeout, clearTimeout };
 ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-// Two mistakes of the plugin that the app does not repeat (Services.kt), mended here before it runs,
+// Mistakes of the plugin that the app does not repeat (Services.kt), mended here before it runs,
 // so that the golden files are what it should show:
-const FIXES = { 'js/services.js': [
+const FIXES = { 'js/calendar.js': [
+  // מנחה of ערב שבת has no תחנון: the plugin left it out only on days with none in שחרית too.
+  ["if (f.has(DF.erevShavuot)) skipMinchaOnly = true;",
+    "if (f.has(DF.erevShavuot) || f.has(DF.dayFriday)) skipMinchaOnly = true;"],
+], 'js/services.js': [
   // Hiding אבינו מלכנו also hid what the source has after it with no heading: נפילת אפיים, שומר ישראל, a קדיש.
   ["while (j < segs.length && segs[j].kind !== 'header') j++;",
     "while (j < segs.length && segs[j].kind !== 'header' && /^(?:אבינו מלכנו|מכאן אומרים|עד כאן)/.test(plain(segs[j].text))) j++;"],
@@ -48,6 +52,45 @@ for (const f of ['js/calendar.js', 'js/assembler.js', 'js/render.js', 'js/servic
 load('data/catalog.js');
 console.log('marks: %d changed, %d dropped', ...require('./marks.js').cleanMarks(chunks));
 require('./breaks.js').addBreaks(chunks);
+// קבלת שבת has a page of its own, in every rite as its ערבית of שבת has it. In אשכנז it is only there,
+// and ערבית begins with ברכו, as the user of the app asked.
+{
+  const bare = s => String(s.text).replace(/<[^>]*>|[\u0591-\u05C7]/g, '').trim();
+  const split = (segs, first) => {
+    const i = segs.findIndex(s => s.kind === 'header' && bare(s) === first);
+    if (i <= 0) throw new Error('קבלת שבת: no ' + first);
+    return i;
+  };
+  // The titles of its parts in אשכנז, in the text and in the list of sections: the source's one, and
+  // after it the one to show. The user is to write them; what is not here stays as in the source
+  // (תהילים צה, צו, צז, צח, צט, כט, צב, צג).
+  const TITLES = {
+  };
+  const NIGHT = { ashkenaz: 'ברכו', sfard: 'ברכו', edot_mizrach: 'תפילת ערבית של שבת' };
+  for (const [n, first] of Object.entries(NIGHT)) {
+    const k = `shabbat/${n}/maariv`, i = split(chunks[k], first);
+    chunks[`extras/kabbalat_shabbat/${n}`] = chunks[k].slice(0, i);
+    if (n === 'ashkenaz') chunks[k] = chunks[k].slice(i);
+  }
+  const own = chunks['extras/kabbalat_shabbat/ashkenaz'];
+  for (const [from, to] of Object.entries(TITLES)) {
+    const s = own.filter(x => x.kind === 'header' && bare(x) === from);
+    if (s.length !== 1) throw new Error('קבלת שבת: no single ' + from);
+    own[own.indexOf(s[0])] = { ...s[0], text: to };
+  }
+  ctx.SIDURON_CATALOG.extras.items.push({ id: 'kabbalat_shabbat', title: 'קבלת שבת', category: 'תפילות', nusachim: ['ashkenaz', 'sfard', 'edot_mizrach'] });
+  // each קינה is a section of its own; in the source its name is only an instruction
+  const kinot = [];
+  for (const s of chunks['extras/kinot_tisha_beav/ashkenaz']) {
+    const names = s.kind === 'instruction' ? String(s.text).split(/\r?\n/).map(x => x.trim()).filter(x => x) : [];
+    const at = names.findIndex(x => /^קינה .['׳]$/.test(bare({ text: x })));
+    if (at < 0) { kinot.push(s); continue; }
+    kinot.push({ ...s, kind: 'header', text: names[at] });
+    if (at + 1 < names.length) kinot.push({ ...s, text: names.slice(at + 1).join('\n') });
+  }
+  if (kinot.filter(s => s.kind === 'header').length !== 6) throw new Error('kinot: not five');
+  chunks['extras/kinot_tisha_beav/ashkenaz'] = kinot;
+}
 // the globals the plugin's loader would fill
 const put = (glob, key, v) => { const g = ctx[glob] || (ctx[glob] = {}); g[key] = v; };
 for (const [k, v] of Object.entries(chunks)) {
@@ -120,6 +163,11 @@ const BALADI = 'teiman_baladi', baladi = {};
     baladi[`extras/${x}/${BALADI}`] = read('extras/' + x);
   }
   for (let d = 1; d <= 49; d++) baladi[`omer/${BALADI}/${d}`] = read('omer/' + d);
+}
+{
+  const night = baladi[`shabbat/${BALADI}/maariv`], i = night.findIndex(s => s.kind === 'header' && s.text.startsWith('ערבית של שבת'));
+  if (i <= 0) throw new Error('קבלת שבת: ' + BALADI);
+  baladi[`extras/kabbalat_shabbat/${BALADI}`] = night.slice(0, i);
 }
 const S = ctx.SiduronServices, C = ctx.SiduronCalendar, E = ctx.SiduronExtras;
 

@@ -40,6 +40,7 @@ class HomePage(act: MainActivity, private val look: Ui? = null) : Page(act) {
     private fun entries(day: Day): List<Entry> {
         val out = ArrayList<Entry>()
         for (svc in listOf(Siddur.SHACHARIT, Siddur.MINCHA, Siddur.MAARIV)) {
+            if (svc == Siddur.MAARIV && Catalog.isKabbalatShabbat(day)) out += Entry(Catalog.KABBALAT_SHABBAT, "קבלת שבת")
             if (svc == day.current) continue
             val sub = if (svc == Siddur.MAARIV) Catalog.nightLabel(day.nightFlags).ifEmpty { null } else null
             out += Entry(svc, Siddur.SERVICE_NAMES[svc]!!, sub)
