@@ -198,8 +198,9 @@ class Services(private val lib: Library) {
         var i = 0
         while (i < segs.size) {
             if (segs[i].kind == 'h' && Text.plain(segs[i].text) == AM_HEADER) {
+                // only the prayer itself: the source has נפילת אפיים, שומר ישראל and a קדיש right after it, with no heading
                 var j = i + 1
-                while (j < segs.size && segs[j].kind != 'h') j++
+                while (j < segs.size && segs[j].kind != 'h' && AM_LINE_RE.containsMatchIn(Text.plain(segs[j].text))) j++
                 blocks.add(Block(i, j, segs[i].cond.contains("avinu_malkenu_kipur")))
                 i = j
             } else i++
@@ -268,6 +269,8 @@ class Services(private val lib: Library) {
         private val CHAZAN_LINE_RE = Regex("^(?:ואומרים|ואומר|ויאמר|וחוזר|ועונים|אומרים|אומר|וקורא|מכריז)?$WS*(?:ה?חזן|ה?קהל|ה?ציבור|ה?שץ|שליח הציבור|הכהנים)(?=$WS|$)")
         private val BARCHU_RE = Regex("ברכו את (?:יהוה|השם|ה|הי) המברך|ברוך (?:יהוה|השם|ה|הי) המברך לעולם ועד")
         private const val AM_HEADER = "אבינו מלכנו"
+        /** The lines of אבינו מלכנו, with its instructions; the first other line ends it. */
+        private val AM_LINE_RE = Regex("^(?:אבינו מלכנו|מכאן אומרים|עד כאן)")
         private val AM_ONLY_AYT_RE = Regex("^אבינו מלכנו (?:חדש עלינו|כתבנו)")
         private val AM_ONLY_FAST_RE = Regex("^אבינו מלכנו (?:ברך עלינו|זכרנו)")
         private val TACH = Regex("(?i)tachanun")
@@ -280,6 +283,8 @@ class Services(private val lib: Library) {
 
         fun condPasses(cond: Array<String>, has: (String) -> Boolean): Boolean {
             for (t in cond) if (!evalTag(t, has)) return false
+            // On פורים the source has another ואתה קדוש, after the מגילה: here only ויהי נעם ("sun") is left.
+            if (("kadosh" in cond || "em_kadosh" in cond) && "sun" !in cond && has("purim")) return false
             return true
         }
 
@@ -353,7 +358,8 @@ class Services(private val lib: Library) {
             "kipur", "avinu_malkenu_kipur" -> has("yom_kippur")
             "chonantanu", "havdala" -> has("motzaei_shabbat")
             "noChonantanu" -> !has("motzaei_shabbat")
-            "kadosh", "em_kadosh" -> true
+            // ויהי נעם and ואתה קדוש of מוצאי שבת; the ואתה קדוש of תשעה באב is apart in the source, after the קינות
+            "kadosh", "em_kadosh" -> has("motzaei_shabbat") && !has("tisha_beav")
             "doctor" -> false
             "atzmaut", "zikaron", "yerushalayim", "leap", "kaparatPasha", "leap_keferat_pashay",
             "purim_meshulash_tachanun_message" -> false

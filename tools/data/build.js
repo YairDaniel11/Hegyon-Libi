@@ -15,7 +15,26 @@ const [SRC, OUT, GOLD] = process.argv.slice(2).map(p => path.resolve(p));
 const ctx = { console, Promise, setTimeout, clearTimeout };
 ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-function load(f) { vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), ctx, { filename: f }); }
+// Two mistakes of the plugin that the app does not repeat (Services.kt), mended here before it runs,
+// so that the golden files are what it should show:
+const FIXES = { 'js/services.js': [
+  // Hiding אבינו מלכנו also hid what the source has after it with no heading: נפילת אפיים, שומר ישראל, a קדיש.
+  ["while (j < segs.length && segs[j].kind !== 'header') j++;",
+    "while (j < segs.length && segs[j].kind !== 'header' && /^(?:אבינו מלכנו|מכאן אומרים|עד כאן)/.test(plain(segs[j].text))) j++;"],
+  // ויהי נעם and ואתה קדוש of מוצאי שבת showed on every night. תשעה באב and פורים have their own ואתה קדוש.
+  ["case 'kadosh': case 'em_kadosh': return true;",
+    "case 'kadosh': case 'em_kadosh': return has('motzaei_shabbat') && !has('tisha_beav');"],
+  ['if (!evalTag(cond[i], has)) return false;\n',
+    "if (!evalTag(cond[i], has)) return false;\n    if (/(^|,)(em_)?kadosh(,|$)/.test((cond || []).join()) && cond.indexOf('sun') < 0 && has('purim')) return false;\n"],
+] };
+function load(f) {
+  let code = fs.readFileSync(path.join(SRC, f), 'utf8').replace(/\r\n/g, '\n');
+  for (const [from, to] of FIXES[f] || []) {
+    if (code.split(from).length !== 2) throw new Error(`${f}: no single place for the fix of: ${from}`);
+    code = code.replace(from, () => to);
+  }
+  vm.runInContext(code, ctx, { filename: f });
+}
 const chunks = {};
 ctx.SiduronData = { register: (k, v) => { chunks[k] = v; }, has: k => !!chunks[k], loaded: () => true, retain() {} };
 load('vendor/hebcal.js');
