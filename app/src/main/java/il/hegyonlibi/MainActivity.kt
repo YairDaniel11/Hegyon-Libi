@@ -55,9 +55,11 @@ class MainActivity : Activity() {
         prefs.addListener(onPrefs)
         stack.add(HomePage(this))
         showTop()
+        Quiet.check(this)
         if (savedInstanceState == null) {
             handleIntent(intent)
-            CrashLog.take(this)?.let { showCrash(it) }
+            val crash = CrashLog.take(this)
+            if (crash != null) showCrash(crash) else straightIn(intent)
         }
     }
 
@@ -117,7 +119,16 @@ class MainActivity : Activity() {
     /** Night mode is on now: always, by the hour, or in the prayer that is open. */
     var nightOn = false; private set
 
-    private fun isNight(): Boolean = when (prefs.night) {
+    /** Switched in the prayer that is open, over the settings, until the prayers are left. */
+    private var nightHere: Boolean? = null
+
+    /** On or off from the quick menu of a prayer. A night mode that follows the hour or the prayer stays so in the settings. */
+    fun nightSwitch() {
+        val on = !nightOn
+        if (prefs.night == "on" || prefs.night == "off") prefs.night = if (on) "on" else "off" else { nightHere = on; applyNight() }
+    }
+
+    private fun isNight(): Boolean = nightHere ?: when (prefs.night) {
         "on" -> true
         "dark" -> runCatching { isDark() }.getOrDefault(false)
         "shema" -> stack.any { it is ReaderPage && it.id == Night.SHEMA }
@@ -136,6 +147,7 @@ class MainActivity : Activity() {
     /** Puts the filter and the light as the settings, the hour and the open prayer ask. */
     fun applyNight() {
         if (!::root.isInitialized) return
+        if (stack.none { it is ReaderPage }) nightHere = null
         nightOn = isNight()
         val changed = Night.set(nightOn, prefs.nightFilter, prefs.nightLight)
         val light = if (nightOn) Night.light(prefs.nightLight) else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
@@ -321,6 +333,7 @@ class MainActivity : Activity() {
             id == "page:look" -> push(il.hegyonlibi.ui.LookPage(this))
             id == "page:theme" -> push(il.hegyonlibi.ui.ThemePage(this))
             id == "page:start" -> push(il.hegyonlibi.ui.StartPage(this))
+            id == "page:rows" -> push(il.hegyonlibi.ui.HomeRowsPage(this))
             id == "page:keys" -> push(il.hegyonlibi.ui.KeysPage(this))
             id == "page:about" -> push(il.hegyonlibi.ui.AboutPage(this))
             else -> open(id)
@@ -336,6 +349,7 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIntent(intent)
+        straightIn(intent)
     }
 
     /** Requests from "עוזר אישי" (il.ozerishi.action.OPEN_ITEM) and from widgets. */
@@ -352,6 +366,11 @@ class MainActivity : Activity() {
             backToCaller = intent.getStringExtra("source") != null
             openRequest(req)
         } else intent.getStringExtra(EXTRA_ITEM)?.let { home(); go(it) }
+    }
+
+    /** Opened by its icon: at the prayer of this hour, if the settings ask for it. Back from there is the home page. */
+    private fun straightIn(intent: Intent?) {
+        if (prefs.openNow && intent?.action == Intent.ACTION_MAIN && intent.getStringExtra(EXTRA_ITEM) == null && stack.size == 1) go("now")
     }
 
     /**

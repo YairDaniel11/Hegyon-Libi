@@ -47,4 +47,18 @@ class OmerTest {
             assertTrue(1 in days || 2 in days); assertTrue(49 in days || 48 in days)
         }
     }
+
+    /** The words of a reminder: each of the 49 days, in one short line without vowels. */
+    @Test fun theWordsOfTheReminder() {
+        for (n in listOf("ashkenaz", "sfard", "edot_mizrach", Rites.BALADI)) {
+            val all = (1..49).map { d -> Omer.plainCount(lib.segs("omer/$n/$d")!!) ?: throw AssertionError("$n $d") }
+            assertEquals(n, 49, all.toSet().size)
+            for ((i, s) in all.withIndex()) {
+                assertTrue("$n: $s", s.startsWith(if (n == Rites.BALADI) "האידנא " else "היום ") && ("עמר" in s || "עומר" in s) && s.length < 90)
+                assertTrue("$n: $s", s.none { it in '\u0591'..'\u05BD' || it == '<' })
+                if (i >= 6) assertTrue("$n: $s", "שבוע" in s)
+            }
+            println("$n: ${all[0]} / ${all[32]}")
+        }
+    }
 }

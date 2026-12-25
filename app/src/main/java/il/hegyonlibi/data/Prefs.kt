@@ -41,6 +41,8 @@ class Prefs private constructor(ctx: Context) {
     var hideBar: Boolean get() = bool("hideBar", true); set(v) = setBool("hideBar", v)
     /** A prayer on the whole screen: without the bars of the phone and of the app. */
     var fullScreen: Boolean get() = bool("fullScreen", false); set(v) = setBool("fullScreen", v)
+    /** The hour in a line at the bottom of a prayer on the whole screen, where the phone's own clock is not seen. */
+    var fullScreenClock: Boolean get() = bool("fullScreenClock", false); set(v) = setBool("fullScreenClock", v)
     /** Night mode (ui/Night.kt): off | shema | dark | on; its filter: none | warm | strong; and its light, 1 to 10. */
     var night: String get() = str("night", "off"); set(v) = setStr("night", v)
     var nightFilter: String get() = str("nightFilter", "warm"); set(v) = setStr("nightFilter", v)
@@ -86,6 +88,11 @@ class Prefs private constructor(ctx: Context) {
     /** Auto scroll speed, 1 to 10. */
     var scrollSpeed: Int get() = int("scrollSpeed", 3); set(v) = setInt("scrollSpeed", v.coerceIn(1, 10))
 
+    /** The phone while a prayer is open (Quiet.kt): off (as it is) | vibrate | silent. */
+    var quiet: String get() = str("quiet", "off"); set(v) = setStr("quiet", v)
+    /** The app opens at the prayer of this hour and not at the home page. */
+    var openNow: Boolean get() = bool("openNow", false); set(v) = setBool("openNow", v)
+
     // ---- שמירת ערנות: the phone vibrates when no key or touch came for a while in a prayer ----
     var alert: Boolean get() = bool("alert", false); set(v) = setBool("alert", v)
     var alertMinutes: Int get() = int("alertMinutes", 3); set(v) = setInt("alertMinutes", v.coerceIn(1, 30))
@@ -112,6 +119,10 @@ class Prefs private constructor(ctx: Context) {
         homeKeys = m.entries.joinToString(",") { "${it.key}=${it.value ?: ""}" }
     }
 
+    /** The rows of the home page (prayer/HomeOrder.kt): their order, and those that are not shown; "" = as they always were. */
+    var homeOrder: String get() = str("homeOrder", ""); set(v) = setStr("homeOrder", v)
+    var homeHidden: String get() = str("homeHidden", ""); set(v) = setStr("homeHidden", v)
+
     // ---- reminders ----
     /** Zmanim reminders: "SUNSET:15,SOF_SHMA_GRA:30" (minutes before). */
     var reminders: String get() = str("reminders", ""); set(v) = setStr("reminders", v)
@@ -133,6 +144,9 @@ class Prefs private constructor(ctx: Context) {
     /** Or a fixed hour for it, in minutes of the day (-1 = by tzeit). */
     var omerAt: Int get() = int("omerAt", -1); set(v) = setInt("omerAt", v)
 
+    /** The hour of the reminder of the daily תהילים, in minutes of the day (-1 = none). Not on שבת and festivals. */
+    var tehillimAt: Int get() = int("tehillimAt", -1); set(v) = setInt("tehillimAt", v)
+
     // ---- widgets ----
     /** Their color: dark (as they always were) | clear | light | theme (WidgetLook). */
     var widgetLook: String get() = str("widgetLook", "dark"); set(v) = setStr("widgetLook", v)
@@ -146,6 +160,9 @@ class Prefs private constructor(ctx: Context) {
 
     // ---- tehillim ----
     var tehillimMode: String get() = str("tehillimMode", "month"); set(v) = setStr("tehillimMode", v)
+    /** Of the divisions that count days ([setTehillim]): the day on which the first portion was, or would have been, said. */
+    val tehillimFrom: Int get() = int("tehillimFrom", 0)
+    fun setTehillim(mode: String, from: Int) { p.edit().putString("tehillimMode", mode).putInt("tehillimFrom", from).apply(); changed() }
     var tehillimLast: Int get() = int("tehillimLast", 1); set(v) { p.edit().putInt("tehillimLast", v).apply() }
 
     // ---- where each prayer was left (no listeners: not a setting) ----

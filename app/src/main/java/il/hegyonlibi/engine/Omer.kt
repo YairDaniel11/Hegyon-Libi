@@ -15,6 +15,12 @@ object Omer {
     /** "היום … בעומר", as in the page of the day. */
     fun count(page: List<Seg>): String? = page.map { TAG.replace(it.text, "").trim() }.firstOrNull { COUNT.containsMatchIn(it) }
 
+    /** The same without vowels, for a reminder. In the בלדי it is in Aramaic. */
+    fun plainCount(page: List<Seg>): String? =
+        page.map { TAG.replace(it.text, "").replace(VOWELS, "").replace(SPACE, " ").trim() }.firstOrNull { it.startsWith("היום ") || it.startsWith("האידנא ") }
+    private val VOWELS = Regex("[\u0591-\u05BD\u05BF-\u05C7]")
+    private val SPACE = Regex("\\s+")
+
     /** The day's ספירה, as in the page of the day. */
     fun sefira(page: List<Seg>): String? =
         page.firstNotNullOfOrNull { SEFIRA.find(TAG.replace(it.text, "")) }?.groupValues?.get(1)?.trim()

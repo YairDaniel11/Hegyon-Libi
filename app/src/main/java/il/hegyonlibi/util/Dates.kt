@@ -49,6 +49,11 @@ class LocalDate private constructor(val year: Int, val monthValue: Int, val dayO
         clear(); set(year, monthValue - 1, dayOfMonth, 0, 0, 0)
     }.timeInMillis
 
+    /** This date in [tz] at so many [minutes] of the clock, as epoch millis. */
+    fun at(minutes: Int, tz: TimeZone): Long = GregorianCalendar(tz).apply {
+        clear(); set(year, monthValue - 1, dayOfMonth, minutes / 60, minutes % 60, 0)
+    }.timeInMillis
+
     /** Noon of this date in [tz] (a safe instant inside the day for any time zone). */
     fun calendarAtNoon(tz: TimeZone): GregorianCalendar = GregorianCalendar(tz).apply {
         clear(); set(year, monthValue - 1, dayOfMonth, 12, 0, 0)

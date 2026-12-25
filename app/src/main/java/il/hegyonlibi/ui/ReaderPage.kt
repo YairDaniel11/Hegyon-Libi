@@ -21,6 +21,7 @@ import android.widget.ListView
 import android.widget.TextView
 import il.hegyonlibi.Catalog
 import il.hegyonlibi.MainActivity
+import il.hegyonlibi.Quiet
 import il.hegyonlibi.Siddur
 import il.hegyonlibi.Today
 import il.hegyonlibi.engine.Glide
@@ -36,7 +37,7 @@ import kotlin.concurrent.thread
  * which keeps even שחרית of a Yom Tov quick on a slow phone.
  *
  * Keys: ▲▼ scroll, 2/8 a page (or the other way round, by the settings), 4/6 (◀▶) the previous or next section, 5 or OK the list of
- * sections, * and # the size of the letters, 0 automatic scrolling, 1 the beginning, 3 and 9 the end,
+ * sections, and held the quick menu ([quick]), * and # the size of the letters, 0 automatic scrolling, 1 the beginning, 3 and 9 the end,
  * 7 and 9 the light in night mode (then only 3 is the end),
  * menu: the sections too (on a touch screen, by the settings, with auto scroll). Back leaves the prayer.
  */
@@ -102,6 +103,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         bar.addView(sectionView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         // a touch screen has no menu key
         if (Device.touch(act)) bar.addView(ui.iconButton(if (Device.prayerMenu(act, p) == "menu") "תפריט" else "קטעים", "קטעים ותפריט", "reader:menu") { menu() }.apply {
+            setOnLongClickListener { quick(false); true }
             isFocusable = false; setTextSize(TypedValue.COMPLEX_UNIT_SP, ui.subSp + 1); setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4))
         },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = ui.dp(6) })
@@ -142,6 +144,14 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         keysBar = ui.softkeys("קטעים", (if (p.arrowsPage) "דף: ▲▼" else "דף: 2/8") + " · גלילה: 0", "חזרה")
         if (ui.showKeys && !p.fullScreen) frame.addView(keysBar)
+        // the phone's clock is not seen: this one has a narrow line of its own at the bottom, so it never lies on the words
+        clock = if (!p.fullScreen || !p.fullScreenClock) null else ui.text("", ui.subSp, t.readerInstr, bold = true, lines = 1).apply {
+            gravity = Gravity.LEFT or Gravity.CENTER_VERTICAL
+            setPadding(ui.dp(12), 0, ui.dp(12), ui.dp(1))
+            setBackgroundColor(t.readerBg)
+            tag = "clock"
+        }
+        clock?.let { frame.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
 
         val o = opened
         when {
@@ -151,6 +161,18 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         }
         return frame
     }
+
+    // ---------- the hour, on the whole screen ----------
+
+    private var clock: TextView? = null
+    private val minute = object : Runnable {
+        override fun run() {
+            val c = clock ?: return
+            c.text = java.text.SimpleDateFormat("H:mm", java.util.Locale.US).format(java.util.Date())
+            main.postDelayed(this, 60_000L - System.currentTimeMillis() % 60_000L + 200)
+        }
+    }
+    private fun startClock() { main.removeCallbacks(minute); if (clock != null) minute.run() }
 
     private fun load() {
         if (loading) return
@@ -532,12 +554,17 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
     private var autoAt = 0L
     private var autoRest = 0f
 
+    /** Stopped by a touch: another touch goes on from the same place. */
+    private var paused = false
+
     private fun startAuto() {
+        paused = false
         if (auto) return
         glide.stop()
         auto = true
         act.keepScreenOn(true)
         ui.toast("גלילה אוטומטית, מהירות $speed. ▲▼ משנים, 0 עוצר")
+        android.util.Log.i("hegyon", "[hegyon] auto scroll on at ${topPos()}")
         runAuto()
     }
 
@@ -549,6 +576,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
     }
 
     private fun stopAuto() {
+        paused = false
         if (!auto) return
         auto = false
         main.removeCallbacks(tick)
@@ -596,7 +624,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
 
     override fun onWindowFocus(on: Boolean) {
         if (auto) android.util.Log.i("hegyon", "[hegyon] auto scroll ${if (on) "goes on" else "waits"} at ${topPos()}")
-        if (on) runAuto() else { main.removeCallbacks(tick); glide.release() }
+        if (on) runAuto() else { main.removeCallbacks(tick); glide.release(); letGoOfFive() }
         if (on && p.fullScreen && act.top() === this) act.fullScreen(true)
     }
 
@@ -621,7 +649,9 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
             KeyEvent.KEYCODE_4, KeyEvent.KEYCODE_DPAD_LEFT -> { if (first) section(1); return true }
             KeyEvent.KEYCODE_6, KeyEvent.KEYCODE_DPAD_RIGHT -> { if (first) section(-1); return true }
             KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                if (first) { if (auto) stopAuto() else sections() }
+                // held: the quick menu, at once when it has been held long enough. Let go before that: the sections.
+                if (first) { if (auto) stopAuto() else { five = true; main.postDelayed(held, HOLD) } }
+                else if (!down && five) { letGoOfFive(); if (!e.isCanceled) sections() }
                 return true
             }
             KeyEvent.KEYCODE_STAR -> { if (first) setSize(size - 2); return true }
@@ -651,20 +681,52 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         return false
     }
 
+    /** 5 is down, and nothing was done with it yet. */
+    private var five = false
+    private val held = Runnable { if (five) { five = false; quick(false) } }
+    private fun letGoOfFive() { five = false; main.removeCallbacks(held) }
+
     override fun onBack(): Boolean { stopAuto(); return false }
 
     /**
-     * The menu key, and the menu button of a touch screen: the sections at once, or with automatic
-     * scrolling beside them ([Device.prayerMenu]). Letters, font and the alert are in the settings.
+     * What is changed in the middle of a prayer, without leaving it: 5 held, or the menu button held on a
+     * touch screen. [all]: with the sections and the automatic scrolling, as the menu itself.
      */
-    private fun menu() {
-        if (Device.prayerMenu(act, p) == "sections") { sections(); return }
-        val items = listOf(
-            "קטעים" to { sections() },
-            (if (auto) "עצירת הגלילה" else "גלילה אוטומטית") to { if (auto) stopAuto() else startAuto() },
-        )
-        ui.choose("תפריט", items.map { it.first }) { i -> items[i].second() }
+    private fun quick(all: Boolean) {
+        val items = ArrayList<Pair<String, () -> Unit>>()
+        if (all) items += "קטעים" to { sections() }
+        if (all || Device.touch(act)) items += (if (auto) "עצירת הגלילה" else "גלילה אוטומטית") to { if (auto) stopAuto() else startAuto() }
+        items += "מצב לילה: ${onOff(act.nightOn)}" to { act.nightSwitch() }
+        items += "הטלפון בתפילה: ${Quiet.CHOICES.firstOrNull { it.first == p.quiet }?.second}" to { SettingsPage.chooseQuiet(act, ui) }
+        items += "שמירת ערנות: ${onOff(p.alert)}" to { p.alert = !p.alert }
+        items += "מסך מלא: ${onOff(p.fullScreen)}" to { p.fullScreen = !p.fullScreen; act.fullScreen(p.fullScreen) }
+        startHere()?.let { items += it }
+        items += "גופן וצבעים" to { act.go("page:look") }
+        items += "כל ההגדרות" to { act.go("page:settings") }
+        android.util.Log.i("hegyon", "[hegyon] quick menu, ${items.size} rows")
+        ui.choose("תפריט מהיר", items.map { it.first }, numbered = true) { i -> items[i].second() }
     }
+
+    private fun onOff(on: Boolean) = if (on) "פועל" else "כבוי"
+
+    /** Always open this prayer at the section that is seen now, or again at its beginning. */
+    private fun startHere(): Pair<String, () -> Unit>? {
+        val names = opened?.rendered?.sections ?: return null
+        if (names.size < 2 || !(id in Siddur.SERVICE_NAMES || id.startsWith("x:") || id.startsWith("mine:"))) return null
+        val s = currentSection()
+        val now = p.startOf(id)?.let { (name, nth) -> Sections.find(names, name, nth) } ?: 0
+        if (s <= 0 || s == now) return if (p.startOf(id) == null) null else "לפתוח שוב מההתחלה" to { p.setStart(id, null); ui.toast("התפילה תיפתח מההתחלה") }
+        return "לפתוח תמיד מהקטע הזה" to {
+            p.setStart(id, names[s], names.take(s).count { StartPage.bare(it) == StartPage.bare(names[s]) })
+            ui.toast("התפילה תיפתח מ: ${StartPage.bare(names[s])}")
+        }
+    }
+
+    /**
+     * The menu key, and the menu button of a touch screen: the sections at once, or first in a menu
+     * with the automatic scrolling and what else is changed in a prayer ([Device.prayerMenu]).
+     */
+    private fun menu() { if (Device.prayerMenu(act, p) == "sections") sections() else quick(true) }
 
     // ---------- touch ----------
 
@@ -682,9 +744,11 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         })
         val tap = GestureDetector(act, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapUp(ev: MotionEvent): Boolean {
-                if (auto) { stopAuto(); return true }
-                if (!p.tapPaging) return false
+                if (auto) { stopAuto(); paused = true; ui.toast("הגלילה נעצרה. נגיעה נוספת ממשיכה"); return true }
                 val h = list.height
+                // where a touch turns pages, the middle of the screen goes on with the scrolling
+                if (paused && (!p.tapPaging || ev.y in h / 3f..h * 2 / 3f)) { startAuto(); return true }
+                if (!p.tapPaging) return false
                 when {
                     ev.y < h / 3f -> page(-1)
                     ev.y > h * 2 / 3f -> page(1)
@@ -734,10 +798,16 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
     /** Size and speed changed with keys are kept quietly (a setting's change would build every page again). */
     private fun saveReading() { p.saveReading(size, speed) }
 
-    override fun onShown() { act.keepScreenOn(true); act.fullScreen(p.fullScreen); startWatch() }
-    override fun onHidden() { glide.stop(); stopAuto(); stopWatch(); savePosition(); saveReading(); act.keepScreenOn(false); act.fullScreen(false) }
-    override fun onPause() { glide.stop(); stopAuto(); stopWatch(); savePosition(); saveReading() }
-    override fun onResume() { startWatch() }
+    override fun onShown() { act.keepScreenOn(true); act.fullScreen(p.fullScreen); startWatch(); startClock(); Quiet.enter(act) }
+    override fun onHidden() { away(); savePosition(); saveReading(); act.keepScreenOn(false); act.fullScreen(false) }
+    override fun onPause() { away(); savePosition(); saveReading() }
+    override fun onResume() { startWatch(); startClock(); Quiet.enter(act) }
+    private fun away() { glide.stop(); stopAuto(); stopWatch(); letGoOfFive(); main.removeCallbacks(minute); Quiet.leave(act) }
+
+    private companion object {
+        /** How long 5 is held for the quick menu, in milliseconds. */
+        const val HOLD = 500L
+    }
 }
 
 /** A thin bar: how far into the prayer the screen is. */

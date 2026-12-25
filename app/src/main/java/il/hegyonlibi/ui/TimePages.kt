@@ -46,7 +46,8 @@ class ZmanimPage(act: MainActivity, private var date: LocalDate? = null) : Page(
             if (next && near == null) near = "z:${z.key}"
             c.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = ui.dp(3) })
         }
-        c.addView(ui.note("לחיצה על זמן מוסיפה תזכורת לפניו, בכל יום או רק בימים שבוחרים. את העיר בוחרים בהגדרות."))
+        c.addView(ui.note("לחיצה על זמן מוסיפה תזכורת לפניו, בכל יום או רק בימים שבוחרים. בשבת ובחג היא מגיעה בלי צלצול ובלי רטט. את העיר בוחרים בהגדרות."))
+        c.addView(ui.note("הזמנים מחושבים לפי מיקום העיר ועלולים לזוז מעט. לא לסמוך עליהם בצמצום."))
         return frame
     }
 

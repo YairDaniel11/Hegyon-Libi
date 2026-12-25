@@ -146,6 +146,17 @@ if [ -f old.apk ]; then
   $A shell cat $P | tr -d '\r' | grep -o 'name="\(nusach\|style\|fontSize\)"[^/]*'; echo "  crashes: $($A logcat -d | grep -c 'FATAL EXCEPTION')"
   $A uninstall il.hegyonlibi
 fi
+if [ -f before/draft.apk ]; then
+  echo "== over the draft before, of the same version: its settings and prayers stay"
+  $A root >/dev/null 2>&1; sleep 3; $A wait-for-device; $A install -r before/draft.apk; ver
+  $A shell am start -n il.hegyonlibi/.MainActivity >/dev/null; sleep 8; $A shell am force-stop il.hegyonlibi
+  D=/data/data/il.hegyonlibi; echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"nusach\">teiman_baladi</string><string name=\"style\">night</string><int name=\"fontSize\" value=\"27\" /><string name=\"tehillimMode\">week</string><string name=\"reminders\">SUNSET:15</string></map>" > "$OUT/old.xml"
+  echo '[{"id":"a1","title":"TEST","text":"line"}]' > "$OUT/mine.json"
+  $A push "$OUT/old.xml" $D/shared_prefs/settings.xml >/dev/null 2>&1; $A push "$OUT/mine.json" $D/files/mine.json >/dev/null 2>&1; $A shell chmod 666 $D/shared_prefs/settings.xml $D/files/mine.json
+  $A logcat -c; $A install -r "$APK" | tee "$OUT/over.txt"; grep -q Success "$OUT/over.txt" || echo "  NOT installed over it"; ver; $A shell am start -n il.hegyonlibi/.MainActivity >/dev/null; sleep 8
+  $A shell cat $D/shared_prefs/settings.xml | tr -d '\r' | grep -o 'name="[a-zA-Z]*"[^/]*'; screen; $A shell am start -n il.hegyonlibi/.MainActivity --es item page:mine >/dev/null; sleep 3; screen; echo "  crashes: $($A logcat -d | grep -c 'FATAL EXCEPTION')"
+  $A uninstall il.hegyonlibi
+fi
 $A install -r "$APK" || exit 1
 T0=$(date +%s)
 $A root >/dev/null 2>&1; sleep 3; $A wait-for-device
@@ -178,7 +189,50 @@ bars() {
   $A shell input swipe 120 240 120 80 80; sleep 3; topbar "a quick finger"; $A shell input tap 120 230; sleep 2; topbar "a touch at the bottom"
   echo "  changed in the settings, over the prayer:"; key 82 2; texts | head -4; key 4 1; usual
 }
+# ---- what was added to 1.4 before it came out ----
+ringer() { $A shell dumpsys audio | tr -d '\r' | grep -i -m3 "ringer mode\|mRingerMode\|- mode" | sed 's/^ */    /' | head -2; $A logcat -d | tr -d '\r' | grep "\[hegyon\] quiet" | tail -1 | sed 's/^.*\[hegyon\]/   /'; }
+quicklog() { $A logcat -d | tr -d '\r' | grep "\[hegyon\] \(quick\|auto\)" | tail -"${1:-1}" | sed 's/^.*\[hegyon\]/   /'; }
+launch() { $A shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n il.hegyonlibi/.MainActivity >/dev/null 2>&1; sleep "${1:-5}"; }
+remind() { $A shell am broadcast -a il.hegyonlibi.REMINDER -n il.hegyonlibi/.ReminderReceiver >/dev/null 2>&1; sleep 5; $A logcat -d | tr -d '\r' | grep "\[hegyon\] reminder" | sed 's/^.*\[hegyon\]/   /'; $A logcat -c; }
+news() {
+  real; kbd; local now
+  step "5 held: the quick menu; 5 pressed: the sections"; $A shell setprop log.tag.hegyon.keys DEBUG
+  setp nusach=sfard; key 10 4; hold 6 1; sleep 2; quicklog; texts; see 60-quick; key 4 1; key 12 2; texts | head -4; key 4 1; hold 28 1; sleep 2; echo "  by the middle key:"; quicklog; texts | head -3; key 4 1
+  key 11 1; key 11 1; hold 6 1; sleep 1; key 8 2; echo "  night:"; nights; value night; hold 6 1; sleep 1; key 10 2; value alert; hold 6 1; sleep 1; key 12 2; echo "  the start:"; $A shell cat $PREFS | tr -d '\r' | grep -o 'name="start:[^/]*'; key 4 2; key 10 4; begins
+  setp nusach=sfard night=dark; key 10 4; nights; hold 6 1; sleep 1; key 8 2; nights; value night; key 4 2; nights
+  step "the whole screen with a clock"; setp nusach=sfard fullScreen=true fullScreenClock=true; key 10 4; see 61-clock; key 15 1; see 61-clock-2; setp nusach=sfard fullScreen=true fullScreenClock=true style=night mode=dark font=rashi; key 10 4; see 61-clock-dark
+  $A shell setprop log.tag.hegyon.keys INFO; setp nusach=sfard fullScreen=true fullScreenClock=true; key 10 4; see 61-clock-touch
+  step "the phone in a prayer: as it was, vibrating, silent, and back"; for q in off vibrate silent; do $A logcat -c; setp nusach=sfard quiet=$q; echo "  $q, before:"; ringer; key 10 4; echo "  in the prayer:"; ringer; key 4 4; echo "  after it:"; ringer; done
+  key 10 4; key 3 5; echo "  left by the home key:"; ringer; launch 4; echo "  and in it again:"; ringer; key 26 5; echo "  the screen off:"; ringer; key 26 3; key 82 3; ringer
+  $A shell am force-stop il.hegyonlibi; sleep 2; echo "  the app was killed in the prayer:"; ringer; launch 5; echo "  and opened again:"; ringer
+  hold 6 1; key 10 4; $A shell input keyevent 82; sleep 1; key 4 1
+  step "touch: stops the scrolling and goes on with it"; setp nusach=sfard; key 8 4; $A logcat -c; key 7 3; $A shell input tap 120 200; sleep 2; $A shell input tap 120 200; sleep 3; $A shell input tap 120 200; sleep 1; quicklog 6
+  $A logcat -c; setp nusach=sfard tapPaging=true; key 8 4; key 7 3; $A shell input tap 120 200; sleep 1; $A shell input tap 120 290; sleep 2; $A shell input tap 120 170; sleep 2; quicklog 4; $A logcat -d | tr -d '\r' | grep "\[hegyon\] page" | tail -1 | sed 's/^.*\[hegyon\]/   /'
+  step "the menu of a touch screen"; setp nusach=sfard prayerMenu=menu; key 10 4; key 82 2; texts; see 62-menu; key 4 1
+  step "straight into the prayer of now"; setp nusach=sfard openNow=true; $A shell am force-stop il.hegyonlibi; launch 6; texts | head -4; key 4 2; echo "  back:"; texts | head -5; key 3 2; launch 5; echo "  again from the launcher:"; texts | head -3; item page:zmanim 3; echo "  a widget:"; texts | head -2
+  step "the rows of the home page"; setp homeOrder=page:zmanim,page:tehillim,shacharit homeHidden=x:asher_yatzar,page:calendar; texts; item page:rows 3; texts | head -24; see 63-rows; find "לוח שנה"; tapby "הצגה"; value homeHidden; find "זמני היום"; tapby "שינוי המקום"; find "אחרי: תהילים"; value homeOrder; see 63-rows-2
+  step "what belongs to today is first in its page"; now=$($A shell date +%Y%m%d.%H%M%S | tr -d '\r')
+  for d in 20271228.160000 20270322.170000 20270811.180000 20261226.150000 20261220.100000 20261229.100000; do $A shell date -s $d >/dev/null; setp nusach=ashkenaz; item page:more 3; echo "  $d:"; texts | head -6; done
+  $A shell date -s 20271228.160000 >/dev/null; setp nusach=ashkenaz; item page:more 3; see 64-today; key 23 4; texts | head -3; item page:look 3; find "גופן התפילה"; sleep 1; see 65-fonts; for i in 1 2 3 4 5 6 7 8; do key 20 0; done; sleep 1; see 65-fonts-2; key 4 1
+  step "reminders: the words of the Omer; no sound on Friday night; תהילים, not on שבת; what they open"; $A logcat -c
+  for d in 20270429 20270430; do $A shell date -s $d.180000 >/dev/null; setp omerReminder=true omerAt=1262; $A shell date -s $d.180205 >/dev/null; remind; $A shell dumpsys notification | tr -d '\r' | grep -A12 "pkg=il.hegyonlibi" | grep -o "defaults=[^ ]*\|pri=[^ ]*" | head -2 | tr '\n' ' '; echo; done
+  $A shell service call statusbar 1 >/dev/null; sleep 3; see 66-omer; texts | tail -6; tapby "ספירת העומר: הלילה ט"; key 4 1
+  for d in 20261223 20261226; do echo "  $d:"; $A shell date -s $d.070000 >/dev/null; setp tehillimAt=540 tehillimMode=count:5 tehillimFrom=20800; $A shell date -s $d.070005 >/dev/null; remind; done
+  $A shell date -s 20261223.142500 >/dev/null; setp reminders=SUNSET:10; $A shell date -s 20261223.143130 >/dev/null; $A logcat -d | tr -d '\r' | grep "reminder z" | tail -1; $A shell am broadcast -a android.intent.action.TIME_SET -n il.hegyonlibi/.ReminderReceiver >/dev/null 2>&1; sleep 2; echo "  next: $(alarm)"; remind
+  $A shell service call statusbar 1 >/dev/null; sleep 3; texts | grep -A1 שקיעה; tapby "שקיעה"; sleep 3; echo "  it opened:"; texts | head -3
+  $A shell date -s "$now" >/dev/null
+  step "תהילים: five chapters a day, from chapter 113"; setp; item page:settings 3; find "חלוקת התהילים היומי"; texts; see 67-tehillim; tapby "מספר פרקים ביום"; $A shell input text 5; sleep 1; tapby "המשך"; $A shell input keyevent 67 67; $A shell input text 113; sleep 1; see 67-tehillim-2; tapby "אישור"; value tehillimMode; value tehillimFrom; texts | grep -A1 "חלוקת"; item page:tehillim 3; texts | head -5; item teh:today 4; texts | head -4
+  setp tehillimMode=books tehillimFrom=20800; item page:tehillim 3; texts | head -4
+  step "the settings, and the words of the new rows"; $A shell setprop log.tag.hegyon.audit DEBUG
+  for st in clean classic yam; do $A logcat -c; setp style=$st mode=light fullScreen=true quiet=vibrate tehillimAt=540 omerReminder=true alert=true night=on tehillimMode=count:5; for pg in settings rows more zmanim look about; do item page:$pg 2; done; $A logcat -d | tr -d '\r' | grep "\[hegyon\] cut" | sed 's/^.*\[hegyon\]/   /' | sort | uniq -c | head -20; done; $A shell setprop log.tag.hegyon.audit INFO
+  item page:settings 3; for i in $(seq 1 24); do $A shell input keyevent 20; done; sleep 1; see 68-settings; for i in $(seq 1 6); do $A shell input keyevent 20; done; sleep 1; see 68-settings-2; for i in $(seq 1 14); do $A shell input keyevent 20; done; sleep 1; see 68-settings-3; item page:zmanim 3; find "אין כזה" >/dev/null; see 69-zmanim
+  step "ערבית on a plain night and on מוצאי שבת; mincha with no אבינו מלכנו: the sections"; now=$($A shell date +%Y%m%d.%H%M%S | tr -d '\r')
+  for d in 20261228.190000 20261226.190000; do $A shell date -s $d >/dev/null; setp nusach=ashkenaz; key 10 4; key 12 2; for i in 1 2 3 4; do texts; key 20 1; key 20 1; key 20 1; key 20 1; key 20 1; done | awk '!x[$0]++' | grep "ואתה קדוש\|נעם\|עלינו" ; echo "  -- $d"; done
+  $A shell date -s 20261229.130000 >/dev/null; setp nusach=ashkenaz teamim=none; key 9 4; key 10 2; key 9 1; key 9 1; key 9 1; for i in 1 2 3 4 5; do texts | grep "אפיים\|שומר ישראל\|תתקבל"; key 9 1; done | awk '!x[$0]++' | cut -c1-60; $A shell date -s "$now" >/dev/null
+  usual
+}
 if [ "${SMOKE:-full}" = short ]; then
+  news
   bars
   baladi
   notes3; setp; key 8 4; key 15 2; texts | head -5; key 4 2; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0

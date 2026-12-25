@@ -41,6 +41,17 @@ object ZmanimCalc {
         return day
     }
 
+    /** Whether [at] is on שבת or a festival: from sunset until the stars come out. */
+    fun isHoly(at: Long, place: Place): Boolean {
+        val date = LocalDate.at(at, place.timeZone)
+        fun holy(d: LocalDate) = jewishCalendar(d, place.israel).isAssurBemelacha
+        val (today, tomorrow) = holy(date) to holy(date.plusDays(1))
+        if (!today && !tomorrow) return false
+        val z = zmanim(date, place).associate { it.key to it.time.time }
+        // a place and season without these times: the whole day
+        return if (today) tomorrow || at < (z[ZmanKey.TZEIT] ?: Long.MAX_VALUE) else at >= (z[ZmanKey.SUNSET] ?: Long.MIN_VALUE)
+    }
+
     private val words = HebrewDateFormatter().also { it.isHebrewFormat = true; it.isUseGershGershayim = true }
 
     /** As in "ט״ז כסלו תשפ״ז". */

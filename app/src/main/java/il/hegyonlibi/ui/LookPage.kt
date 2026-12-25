@@ -51,7 +51,11 @@ class LookPage(act: MainActivity) : ListPage(act, "גופן וצבעים") {
 
     override fun fill(c: LinearLayout) {
         fun add(v: View) = add(c, v)
-        add(ui.choiceRow("גופן התפילה", Fonts.available(act).map { it.id to it.label }, p.font) { p.font = it })
+        val fonts = Fonts.available(act)
+        val now = fonts.indexOfFirst { it.id == p.font }
+        add(ui.row("גופן התפילה", null, fonts.getOrNull(now)?.label, "ch:גופן התפילה") {
+            ui.choose("גופן התפילה", fonts.map { Fonts.sample(act, it) }, now) { i -> p.font = fonts[i].id }
+        })
         add(ui.stepperRow("גודל אותיות", p.fontSize.toString(), "גם * ו-# בתוך התפילה, או צביטה", { p.fontSize = p.fontSize - 1 }, { p.fontSize = p.fontSize + 1 }))
         add(ui.stepperRow("ריווח שורות", "%.1f".format(java.util.Locale.US, p.lineSpacing / 10f),
             if (p.lineSpacing < 10) "צפוף: הניקוד יכול לגעת בשורה שמתחתיו" else null, { p.lineStep(-1) }, { p.lineStep(1) }))

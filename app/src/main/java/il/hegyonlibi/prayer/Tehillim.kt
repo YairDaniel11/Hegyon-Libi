@@ -7,10 +7,12 @@ import il.hegyonlibi.engine.Item
 import il.hegyonlibi.engine.Rendered
 import il.hegyonlibi.engine.Teamim
 import il.hegyonlibi.util.Gematria
+import il.hegyonlibi.util.LocalDate
 import il.hegyonlibi.zmanim.ZmanimCalc
 
 /**
- * ספר תהילים: whole, by chapter, by its five books, and the portion of the day, by the month or by the week.
+ * ספר תהילים: whole, by chapter, by its five books, and the portion of the day: by the month, by the week,
+ * or by days that are counted, a book or a number of chapters on each.
  * The text is assets/psalms.txt (tools/data/psalms.js makes it).
  *
  * What is opened has an id: teh:today, teh:all, teh:book:1 to 5 and teh:ch:1 to 150.
@@ -18,7 +20,11 @@ import il.hegyonlibi.zmanim.ZmanimCalc
 object Tehillim {
     const val ID_ALL = "teh:all"
 
-    val MODES = listOf("month" to "לפי ימי החודש", "week" to "לפי ימי השבוע")
+    val MODES = listOf("month" to "לפי ימי החודש", "week" to "לפי ימי השבוע", "books" to "ספר בכל יום", "count" to "מספר פרקים ביום")
+
+    /** "count:5": five chapters a day. */
+    fun ofCount(chapters: Int) = "count:$chapters"
+    fun countOf(mode: String): Int? = if (mode.startsWith("count:")) mode.substringAfter(':').toIntOrNull()?.takeIf { it in 1..150 } else null
 
     /** Verses of one chapter that are said together; the whole of it unless [verses] says otherwise. */
     data class Part(val ch: Int, val verses: IntRange = 1..Int.MAX_VALUE)
@@ -47,12 +53,30 @@ object Tehillim {
 
     fun hebNum(n: Int): String = Gematria.format(n)
 
+    /** The portions of a division that counts days, one after the other; null for those of the month and the week. */
+    fun counted(mode: String): List<List<Part>>? =
+        if (mode == "books") BY_BOOK else countOf(mode)?.let { n -> (1..150).chunked(n) { c -> c.map { Part(it) } } }
+
+    /** Which of [size] portions is said on [day], when the first of them was said on [from] (days since 1970). After the last comes the first again. */
+    internal fun turn(day: Long, from: Int, size: Int): Int = (((day - from) % size + size) % size).toInt()
+
     /** The name of the day and its portion. */
-    fun today(day: Day, mode: String): Pair<String, List<Part>> =
-        if (mode == "week") (day.civil.dayOfWeek.value % 7).let { "יום ${ORDINALS[it]}" to BY_WEEK[it] }
-        else ZmanimCalc.jewishCalendar(day.civil, day.place.israel).let {
+    fun today(day: Day, p: Prefs): Pair<String, List<Part>> = on(day.civil, day.place.israel, p.tehillimMode, p.tehillimFrom)
+
+    fun on(date: LocalDate, israel: Boolean, mode: String, from: Int): Pair<String, List<Part>> {
+        counted(mode)?.let { all ->
+            val i = turn(date.toEpochDay(), from, all.size)
+            return (if (mode == "books") "ספר ${ORDINALS[i]}" else chapters(all[i])) to all[i]
+        }
+        return if (mode == "week") (date.dayOfWeek.value % 7).let { "יום ${ORDINALS[it]}" to BY_WEEK[it] }
+        else ZmanimCalc.jewishCalendar(date, israel).let {
             "יום ${hebNum(it.jewishDayOfMonth)} לחודש" to ofMonth(it.jewishDayOfMonth, it.daysInJewishMonth)
         }
+    }
+
+    /** "פרק ה", "פרקים א–ה". */
+    fun chapters(parts: List<Part>): String =
+        if (parts.first().ch == parts.last().ch) "פרק ${hebNum(parts.first().ch)}" else "פרקים ${hebNum(parts.first().ch)}–${hebNum(parts.last().ch)}"
 
     /** A month of 29 days ends with the portions of both days. */
     internal fun ofMonth(day: Int, length: Int): List<Part> =
@@ -63,7 +87,7 @@ object Tehillim {
         val what = id.removePrefix("teh:").substringBefore(':')
         val n = id.substringAfterLast(':').toIntOrNull() ?: 0
         val (title, parts) = when {
-            what == "today" -> today(day, p.tehillimMode).let { "תהילים · ${it.first}" to it.second }
+            what == "today" -> today(day, p).let { "תהילים · ${it.first}" to it.second }
             what == "all" -> "ספר תהילים" to BY_BOOK.flatten()
             what == "book" && n in 1..5 -> "תהילים · ספר ${ORDINALS[n - 1]}" to BY_BOOK[n - 1]
             what == "ch" && n in 1..150 -> "תהילים · פרק ${hebNum(n)}" to listOf(Part(n))

@@ -8,6 +8,7 @@ import il.hegyonlibi.Catalog
 import il.hegyonlibi.MainActivity
 import il.hegyonlibi.R
 import il.hegyonlibi.data.Mine
+import il.hegyonlibi.prayer.HomeOrder
 import il.hegyonlibi.prayer.Tehillim
 import il.hegyonlibi.util.Gematria
 
@@ -33,7 +34,7 @@ abstract class ListPage(act: MainActivity, private val title: String) : Page(act
  */
 class TehillimPage(act: MainActivity) : ListPage(act, "תהילים") {
     override fun fill(c: LinearLayout) {
-        val today = runCatching { Tehillim.today(act.day(), p.tehillimMode).first }.getOrDefault("")
+        val today = runCatching { Tehillim.today(act.day(), p).first }.getOrDefault("")
         add(c, ui.row("תהילים יומי", today, null, "t:today") { act.open("teh:today") })
         add(c, ui.row("המשך מהמקום שעצרת", "פרק ${Tehillim.hebNum(p.tehillimLast)}", null, "t:cont") { act.open("teh:all") })
         add(c, ui.row("ספר התהילים", "מההתחלה", null, "t:all") { act.open("teh:all", "פרק א") })
@@ -51,11 +52,17 @@ class TehillimPage(act: MainActivity) : ListPage(act, "תהילים") {
     }
 }
 
-/** All the other prayers and blessings: those of the user first, then by category. */
+/** All the other prayers and blessings: what belongs to this day, those of the user, then all by category. */
 class MorePage(act: MainActivity) : ListPage(act, "עוד תפילות וברכות") {
     override fun fill(c: LinearLayout) {
-        add(c, ui.row("התפילות שלי", null, null, "x:mine") { act.go("page:mine") })
         val items = il.hegyonlibi.Siddur.extras.items
+        val today = Catalog.forToday(act.day()).mapNotNull { id -> items.firstOrNull { it.id == id } }
+        if (today.isNotEmpty()) {
+            c.addView(ui.header("שייך להיום"))
+            today.forEach { e -> add(c, ui.row(e.title.substringBefore(" ("), null, null, "today:${e.id}") { act.open("x:${e.id}") }) }
+            c.addView(ui.header("הכול"))
+        }
+        add(c, ui.row("התפילות שלי", null, null, "x:mine") { act.go("page:mine") })
         items.groupBy { it.category }.forEach { (cat, list) ->
             c.addView(ui.header(cat))
             list.forEach { e ->
@@ -138,7 +145,9 @@ class StartPage(act: MainActivity) : ListPage(act, "מאיפה נפתחת כל �
     }
 
     /** A name as it is in a list: without vowels it is easier to read small. */
-    private fun bare(s: String) = s.replace(Regex("<[^>]*>|[\u0591-\u05C7]"), "").trim()
+    private fun bare(s: String) = Companion.bare(s)
+
+    companion object { fun bare(s: String) = s.replace(Regex("<[^>]*>|[\u0591-\u05C7]"), "").trim() }
 
     private fun pick(id: String) {
         kotlin.concurrent.thread(name = "sections") {
@@ -154,6 +163,33 @@ class StartPage(act: MainActivity) : ListPage(act, "מאיפה נפתחת כל �
                 }
             }
         }
+    }
+}
+
+/** The rows of the home page: another place for each, or not at all. The prayer of this hour stays on top. */
+class HomeRowsPage(act: MainActivity) : ListPage(act, "סידור המסך הראשי") {
+    override fun fill(c: LinearLayout) {
+        val order = HomeOrder.of(p.homeOrder)
+        val hidden = HomeOrder.hidden(p.homeHidden)
+        c.addView(ui.note("התפילה של עכשיו תמיד ראשונה. לחיצה על שורה מעבירה אותה למקום אחר או מסתירה אותה."))
+        for (id in order) add(c, ui.row(Catalog.titleOf(act, id), WHEN[id], if (id in hidden) "מוסתר" else null, "hr:$id") {
+            val acts = ArrayList<Pair<String, () -> Unit>>()
+            acts += "שינוי המקום" to { move(order, id) }
+            if (id != HomeOrder.ALWAYS) acts += (if (id in hidden) "הצגה" else "הסתרה") to { p.homeHidden = (if (id in hidden) hidden - id else hidden + id).joinToString(",") }
+            ui.choose(Catalog.titleOf(act, id), acts.map { it.first }) { i -> acts[i].second() }
+        })
+        add(c, ui.row("חזרה לסדר הרגיל", null, null, "hr:reset") { p.homeOrder = ""; p.homeHidden = "" })
+    }
+
+    private fun move(order: List<String>, id: String) {
+        val others = order - id
+        val places = listOf("ראשונה ברשימה") + others.map { "אחרי: ${Catalog.titleOf(act, it)}" }
+        ui.choose("איפה תופיע \"${Catalog.titleOf(act, id)}\"?", places, order.indexOf(id)) { to -> p.homeOrder = HomeOrder.move(order, id, to).joinToString(",") }
+    }
+
+    private companion object {
+        /** Rows that are not there every day. */
+        val WHEN = mapOf("omer" to "רק בימי הספירה", "slichot" to "רק בימי הסליחות, בנוסח אשכנז")
     }
 }
 
@@ -241,6 +277,7 @@ class AboutPage(act: MainActivity) : ListPage(act, "אודות") {
             "◀ או 4" to "הקטע הבא",
             "▶ או 6" to "הקטע הקודם",
             "5" to "רשימת הקטעים, גם במקש התפריט. בתוכה מספר פותח את הקטע שלו",
+            "5 ארוך" to "תפריט מהיר: מצב לילה, רטט או שקט, שמירת ערנות, מסך מלא, קטע פתיחה וגופן",
             "# *" to "הגדלה והקטנה של האותיות",
             "0" to "גלילה אוטומטית",
             "1 / 3" to "לתחילת התפילה, לסוף התפילה",

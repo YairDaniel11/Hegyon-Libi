@@ -13,6 +13,7 @@ import il.hegyonlibi.Day
 import il.hegyonlibi.MainActivity
 import il.hegyonlibi.Siddur
 import il.hegyonlibi.Today
+import il.hegyonlibi.prayer.HomeOrder
 import il.hegyonlibi.prayer.Tehillim
 import il.hegyonlibi.zmanim.ZmanimCalc
 
@@ -45,7 +46,7 @@ class HomePage(act: MainActivity, private val look: Ui? = null) : Page(act) {
         }
         Catalog.omerDay(day).takeIf { it > 0 }?.let { out += Entry("omer", "ספירת העומר", "היום ${Tehillim.hebNum(it)} לעומר") }
         if (Catalog.slichotKey(p, day) != null) out += Entry("slichot", "סליחות")
-        out += Entry("page:tehillim", "תהילים", runCatching { "היום: " + Tehillim.today(day, p.tehillimMode).first }.getOrNull())
+        out += Entry("page:tehillim", "תהילים", runCatching { "היום: " + Tehillim.today(day, p).first }.getOrNull())
         out += Entry("x:birkat_hamazon", "ברכת המזון")
         out += Entry("sec:עלינו לשבח", "עלינו לשבח")
         out += Entry("x:asher_yatzar", "אשר יצר")
@@ -54,7 +55,9 @@ class HomePage(act: MainActivity, private val look: Ui? = null) : Page(act) {
         out += Entry("page:zmanim", "זמני היום", day.place.name)
         out += Entry("page:calendar", "לוח שנה")
         out += Entry("page:settings", "הגדרות")
-        return out
+        val order = HomeOrder.of(p.homeOrder)
+        val hidden = HomeOrder.hidden(p.homeHidden)
+        return out.filter { it.id !in hidden }.sortedBy { order.indexOf(it.id) }
     }
 
     private fun digitOf(id: String): Int? = (1..9).firstOrNull { p.homeKey(it) == id }
@@ -177,9 +180,10 @@ class HomePage(act: MainActivity, private val look: Ui? = null) : Page(act) {
     }
 
     private fun menu() {
-        val items = listOf("הגדרות" to "page:settings", "מקשי קיצור" to "keys", "אודות" to "about")
+        val items = listOf("הגדרות" to "page:settings", "סידור המסך הראשי" to "rows", "מקשי קיצור" to "keys", "אודות" to "about")
         ui.choose("תפריט", items.map { it.first }) { i ->
             when (val id = items[i].second) {
+                "rows" -> act.push(HomeRowsPage(act))
                 "keys" -> act.push(KeysPage(act))
                 "about" -> act.push(AboutPage(act))
                 else -> act.go(id)

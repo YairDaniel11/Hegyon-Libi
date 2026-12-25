@@ -135,8 +135,9 @@ object Widgets {
                 if (next == null) WidgetView("זמני היום", place.name, "", "page:zmanim")
                 else WidgetView("הזמן הבא", "${next.key.label} ${fmt.format(next.time)}", place.name, "page:zmanim")
             }
-            "tehillim" -> WidgetView("תהילים יומי", Tehillim.today(day, p.tehillimMode).first,
-                Tehillim.today(day, p.tehillimMode).second.let { s -> "פרקים " + Tehillim.hebNum(s.first().ch) + "–" + Tehillim.hebNum(s.last().ch) }, "teh:today")
+            "tehillim" -> Tehillim.today(day, p).let { (name, parts) ->
+                WidgetView("תהילים יומי", name, Tehillim.chapters(parts).let { if (it == name) "" else it }, "teh:today")
+            }
             "date" -> {
                 val info = ZmanimCalc.dayInfo(day.day, place.israel)
                 val f = com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter().apply { isHebrewFormat = true; isUseGershGershayim = true }

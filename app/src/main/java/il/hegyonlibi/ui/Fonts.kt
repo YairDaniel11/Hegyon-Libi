@@ -44,6 +44,14 @@ object Fonts {
         }
     }
 
+    /** The name of [f], written in its own letters. */
+    fun sample(ctx: Context, f: Font): CharSequence = android.text.SpannableString(f.label).apply { setSpan(Letters(get(ctx, f.id)), 0, length, 0) }
+
+    private class Letters(private val face: Typeface) : android.text.style.MetricAffectingSpan() {
+        override fun updateMeasureState(p: android.text.TextPaint) { p.typeface = face }
+        override fun updateDrawState(p: android.text.TextPaint) { p.typeface = face }
+    }
+
     /**
      * The font for a text with te'amim: [id] if it has them, else the nearest one that does. The
      * others have none, and an old Android shows an empty box in place of each one.

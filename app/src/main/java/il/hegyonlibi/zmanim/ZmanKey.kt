@@ -30,7 +30,15 @@ enum class ZmanKey(val label: String, internal val of: (ComplexZmanimCalendar) -
     TZEIT("צאת הכוכבים", { it.tzaisGeonim8Point5Degrees }),
     /** 72 minutes after sunset, רבנו תם. */
     TZEIT_RT("צאת הכוכבים ר״ת", { it.tzais72 }),
-    CHATZOS_LAYLA("חצות הלילה", { it.solarMidnight }),
+    CHATZOS_LAYLA("חצות הלילה", { it.solarMidnight });
+
+    /** The prayer that a reminder of this time opens; null: the home page. */
+    val prayer: String? get() = when (this) {
+        ALOS, MISHEYAKIR, SUNRISE, SOF_SHMA_MGA, SOF_SHMA_GRA, SOF_TFILA_MGA, SOF_TFILA_GRA -> "shacharit"
+        CHATZOS, MINCHA_GEDOLA, MINCHA_KETANA, PLAG, SUNSET -> "mincha"
+        TZEIT, TZEIT_RT, CHATZOS_LAYLA -> "maariv"
+        CANDLES -> null
+    }
 }
 
 /** The time that comes next for the prayer of this hour, shown under its name on the home page. */

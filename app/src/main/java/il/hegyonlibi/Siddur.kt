@@ -134,6 +134,16 @@ object Catalog {
 
     fun omerDay(day: Day): Int = day.nightFlags?.omerDay?.takeIf { it > 0 } ?: day.flags?.omerDay ?: 0
 
+    /** The page of the [n]th day of the Omer, and the nusach it is of. */
+    fun omerPage(nusach: String, n: Int): Pair<String, List<il.hegyonlibi.engine.Seg>?> =
+        Siddur.lib.segs("omer/$nusach/$n")?.let { nusach to it } ?: ("edot_mizrach" to Siddur.lib.segs("omer/edot_mizrach/$n"))
+
+    /** The extra prayers of this very day, for the top of their page. */
+    fun forToday(day: Day): List<String> {
+        fun holy(d: LocalDate) = ZmanimCalc.jewishCalendar(d, day.place.israel).isAssurBemelacha
+        return il.hegyonlibi.prayer.ForToday.ids(day.flags, day.nightFlags, day.current, holy(day.night.minusDays(1)) && !holy(day.night))
+    }
+
     fun slichotKey(p: Prefs, day: Day): String? = day.flags?.let { Siddur.services.slichotKey(p.nusach, it) }
 
     /**
@@ -163,11 +173,10 @@ object Catalog {
             id == "omer" -> {
                 val d = omerDay(day)
                 if (d <= 0) return null
-                val own = Siddur.lib.segs("omer/${p.nusach}/$d")
-                val shown = if (own == null) "edot_mizrach" else p.nusach
-                r = (own ?: Siddur.lib.segs("omer/$shown/$d"))?.let { segs ->
+                val (shown, page) = omerPage(p.nusach, d)
+                r = page?.let { segs ->
                     Siddur.services.renderSegs(segs, day.nightFlags ?: return null, null)
-                }?.let { if (own == null) Rites.inOther(it, p.nusach, shown) else it }
+                }?.let { if (shown != p.nusach) Rites.inOther(it, p.nusach, shown) else it }
                 title = "ספירת העומר · יום ${Tehillim.hebNum(d)}"
             }
             id == "slichot" -> {
