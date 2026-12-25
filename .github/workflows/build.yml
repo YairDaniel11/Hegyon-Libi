@@ -12,12 +12,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     # The emulator test in parts at the same time: "news" and "short" are what is new in this version,
-    # "full" all the rest. "[short]" in the message of a commit: without "full"; "[news]": only the first.
+    # "update" the check for an update (also on Android 14), "full" all the rest. "[short]" in the message of a commit: without "full"; "[news]": only what is newest.
     # A run by hand makes the draft, so it is one job: "short".
     strategy:
       fail-fast: false
       matrix:
-        smoke: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["short"]' || contains(github.event.head_commit.message, '[news]') && '["news"]' || contains(github.event.head_commit.message, '[short]') && '["news", "short"]' || '["news", "short", "full"]') }}
+        smoke: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["short"]' || contains(github.event.head_commit.message, '[news]') && '["news1", "news2", "update", "update34"]' || contains(github.event.head_commit.message, '[short]') && '["news1", "news2", "update", "update34", "short"]' || '["news1", "news2", "update", "update34", "short", "full"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -82,6 +82,17 @@ jobs:
           gh release create "$TAG" hegyon-libi.apk --draft --target "$GITHUB_SHA" \
             --title "הגיון ליבי $VERSION" --notes-file docs/release-notes.md
           sha256sum hegyon-libi.apk
+      # Never given out, only for the test of the update: a higher version, one signed with another key, another app
+      - name: Files for the test of the update
+        if: startsWith(matrix.smoke, 'update')
+        run: |
+          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); O=app/build/outputs/apk/release/app-release.apk
+          cp $O this.apk; cp before/draft.apk lower.apk || cp old.apk lower.apk
+          make() { sed -i -E "s/versionCode = [0-9]+/versionCode = 99/; s/versionName = \"[^\"]*\"/versionName = \"1.5\"/; s/applicationId = \"[^\"]*\"/applicationId = \"$1\"/" app/build.gradle.kts; ./gradlew assembleRelease -x lintVitalRelease --console=plain -q; cp $O $2; }
+          make il.hegyonlibi higher.apk; make il.hegyonlibi.other other-app.apk; git checkout app/build.gradle.kts
+          keytool -genkeypair -keystore k.jks -storepass 123456 -keyalg RSA -alias a -dname CN=x -validity 999
+          cp higher.apk other-key.apk; $B/apksigner sign --ks k.jks --ks-pass pass:123456 --min-sdk-version 19 other-key.apk
+          for f in this lower higher other-app other-key; do echo $f; $B/aapt2 dump badging $f.apk | head -1 | cut -c1-90; done
       # Runs the APK on an Android 4.4 emulator and prints crashes (does not fail the build)
       - name: Enable KVM
         run: |
@@ -94,13 +105,13 @@ jobs:
           SMOKE: ${{ matrix.smoke }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 19
+          api-level: ${{ matrix.smoke == 'update34' && 34 || 19 }}
           target: default
-          arch: x86
-          ram-size: 512M
+          arch: ${{ matrix.smoke == 'update34' && 'x86_64' || 'x86' }}
+          ram-size: ${{ matrix.smoke == 'update34' && '3072M' || '512M' }}
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: bash tools/device/smoke.sh 2>&1 | grep -v "has text relocations"
+          script: case "$SMOKE" in update*) python3 -m pip install -q pillow --break-system-packages; PYTHONIOENCODING=utf-8 timeout 2400 python3 -u tools/device/update.py $(adb shell getprop ro.build.version.sdk | tr -d '\r') this.apk higher.apk lower.apk;; *) bash tools/device/smoke.sh 2>&1 | grep --line-buffered -v "has text relocations";; esac
       - uses: actions/upload-artifact@v4
         if: always()
         continue-on-error: true

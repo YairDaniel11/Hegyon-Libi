@@ -3,5 +3,6 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="sick.xml" />
+        <exclude domain="external" path="update" />
     </cloud-backup>
 </data-extraction-rules>

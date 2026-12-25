@@ -86,6 +86,7 @@ class SettingsPage(act: MainActivity) : ListPage(act, "הגדרות") {
         add(ui.row("ניהול התפילות שלי", "צפייה, הוספה, עריכה, סדר ומחיקה", null, "s:mine") { act.push(MineEditPage(act)) })
 
         c.addView(ui.header("עוד"))
+        add(ui.row("בדיקת עדכון", "רק בלחיצה כאן האפליקציה מתחברת לאינטרנט", il.hegyonlibi.update.Updater.current(act), "s:update") { UpdateDialog(act).start() })
         add(ui.row("אודות", null, null, "s:about") { act.push(AboutPage(act)) })
     }
 

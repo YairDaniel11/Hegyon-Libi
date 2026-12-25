@@ -161,6 +161,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 // after a restart of the phone too: not left quiet by a prayer that was open then
                 if (intent.action == Quiet.ACTION || intent.action == Intent.ACTION_BOOT_COMPLETED) Quiet.check(ctx)
                 if (intent.action == Quiet.ACTION) return@Thread
+                if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) il.hegyonlibi.update.Updater.clean(ctx)
                 if (intent.action == Reminders.ACTION_FIRE) Reminders.fire(ctx) else Reminders.schedule(ctx)
                 Widgets.updateAll(ctx)
             } catch (_: Throwable) {

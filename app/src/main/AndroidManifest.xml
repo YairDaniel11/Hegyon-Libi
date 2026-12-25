@@ -11,11 +11,17 @@
     <!-- a silent phone while a prayer is open, from Android 7 (Quiet.kt); works only if the user allows it in the phone's settings -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
+    <!-- the check for an update (update/Updater.kt): only from its row in the settings, never by itself -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:name=".HegyonApp"
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -62,6 +68,13 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- the downloaded update, for the phone's installer -->
+        <provider
+            android:name=".update.ApkProvider"
+            android:authorities="il.hegyonlibi.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <receiver android:name=".WNow" android:exported="true" android:label="@string/widget_now">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

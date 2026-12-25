@@ -27,7 +27,7 @@ screen() { $A shell uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1
   $A shell cat /data/local/tmp/u.xml | tr '>' '\n' | grep -o 'text="[^"]*"[^/]*focused="true"\|focused="true"' | head -3 | sed 's/^/  focus: /'
   $A shell cat /data/local/tmp/u.xml | tr '>' '\n' | grep -o 'text="[^"]\+"' | head -12 | tr '\n' ' '; echo; }
 key() { $A shell input keyevent "$1"; sleep "${2:-1}"; }
-step() { echo "== $1"; }
+step() { echo "== $1  ($(date +%T))"; }
 PREFS=/data/data/il.hegyonlibi/shared_prefs/settings.xml
 texts() { $A shell uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; $A shell cat /data/local/tmp/u.xml | tr -d '\r' > "$OUT/u.xml"
   python3 -W ignore tools/device/look.py texts "$OUT/u.xml"; }
@@ -221,6 +221,9 @@ news() {
   $A shell date -s 20261223.142500 >/dev/null; setp reminders=SUNSET:10; $A shell date -s 20261223.143130 >/dev/null; $A logcat -d | tr -d '\r' | grep "reminder z" | tail -1; $A shell am broadcast -a android.intent.action.TIME_SET -n il.hegyonlibi/.ReminderReceiver >/dev/null 2>&1; sleep 2; echo "  next: $(alarm)"; remind
   $A shell service call statusbar 1 >/dev/null; sleep 3; texts | grep -A1 שקיעה; tapby "שקיעה"; sleep 3; echo "  it opened:"; texts | head -3
   $A shell date -s "$now" >/dev/null
+}
+news2() {
+  real; kbd
   step "תהילים: five chapters a day, from chapter 113"; setp; item page:settings 3; find "חלוקת התהילים היומי"; texts; see 67-tehillim; tapby "מספר פרקים ביום"; $A shell input text 5; sleep 1; tapby "המשך"; $A shell input keyevent 67 67; $A shell input text 113; sleep 1; see 67-tehillim-2; tapby "אישור"; value tehillimMode; value tehillimFrom; texts | grep -A1 "חלוקת"; item page:tehillim 3; texts | head -5; item teh:today 4; texts | head -4
   setp tehillimMode=books tehillimFrom=20800; item page:tehillim 3; texts | head -4
   step "a chapter by its number: after it is typed the focus is on פתיחה, by ▼ and by the middle key"; $A shell setprop log.tag.hegyon.keys DEBUG
@@ -238,8 +241,8 @@ news() {
   $A shell date -s 20261229.130000 >/dev/null; setp nusach=ashkenaz teamim=none; key 9 4; key 10 2; key 9 1; key 9 1; key 9 1; for i in 1 2 3 4 5; do texts | grep "אפיים\|שומר ישראל\|תתקבל"; key 9 1; done | awk '!x[$0]++' | cut -c1-60; $A shell date -s "$now" >/dev/null
   usual
 }
-if [ "${SMOKE:-full}" = news ]; then
-  news; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0
+if [ "${SMOKE:-full}" = news1 ] || [ "${SMOKE:-full}" = news2 ]; then
+  case $SMOKE in news1) news;; *) news2;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0
 fi
 if [ "${SMOKE:-full}" = short ]; then
   bars
