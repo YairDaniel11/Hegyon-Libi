@@ -33,7 +33,19 @@ const FIXES = { 'js/calendar.js': [
     }`],
   // ערב פסח had the flags of פסח itself: יעלה ויבוא, מוסף and the prayers of יום טוב in place of a weekday's.
   ["{ f.add(DF.pesach); f.add(DF.erevPesach); }", "{ f.add(DF.erevPesach); }"],
+  // For 'leap' below: the whole of a leap year. The other flag is from ראש חודש חשוון to ראש חודש ניסן,
+  // where a ראש חודש on the 30th is of the month after it.
+  ["if (!c.isLeap) return;", "if (!c.isLeap) return;\n    f.add('leap_year');"],
+  ["if (leapMonths.indexOf(c.month) >= 0) f.add(DF.leapKeferatPashay);",
+    "if (c.month === M.TISHREI ? c.day === 30 : leapMonths.indexOf(c.month) >= 0 && !(c.month === M.NISAN && c.day === 30)) f.add(DF.leapKeferatPashay);"],
 ], 'js/services.js': [
+  // בורא מאורי האש was left out of הבדלה, and shown on the night of any תשעה באב. When that is מוצאי שבת
+  // it is before איכה, once: not again after the קינות, and not in הבדלה.
+  ["case 'tishaaBeav': case 'tishaaBeavFire': case 'fire': return has('tisha_beav');",
+    "case 'tishaaBeav': return has('tisha_beav');\n      case 'tishaaBeavFire': return false;\n      case 'fire': return !has('tisha_beav');"],
+  // ולכפרת פשע in מוסף of ראש חודש never showed.
+  ["case 'leap': return false;", "case 'leap': return has('leap_year');"],
+  ["case 'kaparatPasha': case 'leap_keferat_pashay': return false;", "case 'kaparatPasha': case 'leap_keferat_pashay': return has('leap_keferat_pashay');"],
   // Hiding אבינו מלכנו also hid what the source has after it with no heading: נפילת אפיים, שומר ישראל, a קדיש.
   ["while (j < segs.length && segs[j].kind !== 'header') j++;",
     "while (j < segs.length && segs[j].kind !== 'header' && /^(?:אבינו מלכנו|מכאן אומרים|עד כאן)/.test(plain(segs[j].text))) j++;"],

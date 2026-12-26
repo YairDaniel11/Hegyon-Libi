@@ -302,7 +302,13 @@ class Services(private val lib: Library) {
             "noMusaf" -> !has("musaf_day")
             "rh" -> has("rosh_chodesh")
             "noRh" -> !has("rosh_chodesh")
-            "tishaaBeav", "tishaaBeavFire", "fire" -> has("tisha_beav")
+            "tishaaBeav" -> has("tisha_beav")
+            // תשעה באב of מוצאי שבת has it once, before איכה; on another night there is none
+            "tishaaBeavFire" -> false
+            "fire" -> !has("tisha_beav")
+            // ולכפרת פשע: אשכנז and ספרד from חשוון to ניסן, עדות המזרח the whole of a leap year
+            "kaparatPasha", "leap_keferat_pashay" -> has("leap_keferat_pashay")
+            "leap" -> has("leap_year")
             "noTishaaBeav" -> !has("tisha_beav")
             "taanit", "vaanenu" -> has("fast_day")
             "noTaanit" -> !has("fast_day")
@@ -365,8 +371,7 @@ class Services(private val lib: Library) {
             // ויהי נעם and ואתה קדוש of מוצאי שבת; the ואתה קדוש of תשעה באב is apart in the source, after the קינות
             "kadosh", "em_kadosh" -> has("motzaei_shabbat") && !has("tisha_beav")
             "doctor" -> false
-            "atzmaut", "zikaron", "yerushalayim", "leap", "kaparatPasha", "leap_keferat_pashay",
-            "purim_meshulash_tachanun_message" -> false
+            "atzmaut", "zikaron", "yerushalayim", "purim_meshulash_tachanun_message" -> false
             else -> if (tag.startsWith("or_")) tag.substring(3).split('_').any { evalTag(it, has) }
             else if (DOW_TAG.matches(tag)) {
                 var any = false

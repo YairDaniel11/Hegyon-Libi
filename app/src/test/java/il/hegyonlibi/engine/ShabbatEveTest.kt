@@ -78,6 +78,34 @@ class ShabbatEveTest {
         }
     }
 
+    /** בורא מאורי האש is in הבדלה at the end of ערבית; on תשעה באב of מוצאי שבת once, before איכה, and on another night of it not at all. */
+    @Test fun theBlessingOnFire() {
+        fun fires(n: String, d: LocalDate) = shown(n, "maariv", d).withIndex().filter { "בורא מאורי האש" in it.value }.map { it.index }
+        for (n in rites - Rites.BALADI) {
+            val s = shown(n, "maariv", LocalDate.of(2026, 12, 27))
+            val at = fires(n, LocalDate.of(2026, 12, 27)).single()
+            assertTrue(n, at > s.indexOf("הבדלה") && s.drop(at + 1).any { "המבדיל בין קדש לחול" in it })
+            assertEquals(n, emptyList<Int>(), fires(n, LocalDate.of(2026, 12, 28)))
+            assertEquals(n, emptyList<Int>(), fires(n, LocalDate.of(2027, 8, 12)))
+            val av = LocalDate.of(2029, 7, 22)
+            assertTrue(n, fires(n, av).single() < shown(n, "maariv", av).indexOf("מגילת איכה"))
+        }
+    }
+
+    /** In מוסף of ראש חודש of a leap year, in the עמידה and in the חזרה: אשכנז and ספרד until ניסן, עדות המזרח until אלול. */
+    @Test fun forLeapYears() {
+        fun times(n: String, d: LocalDate) = shown(n, "shacharit", d).count { "ולכפרת פשע" in it }
+        for (n in rites - Rites.BALADI) {
+            for (d in listOf(LocalDate.of(2026, 10, 11), LocalDate.of(2026, 10, 12), LocalDate.of(2026, 12, 10), LocalDate.of(2027, 2, 8), LocalDate.of(2027, 3, 10), LocalDate.of(2027, 4, 8))) {
+                assertTrue("$d", flags(n, d).has("rosh_chodesh")); assertEquals("$n $d", 2, times(n, d))
+            }
+            val iyar = LocalDate.of(2027, 5, 7); assertTrue(flags(n, iyar).has("rosh_chodesh"))
+            assertEquals(n, if (n == "edot_mizrach") 2 else 0, times(n, iyar))
+            // 5788 is not a leap year
+            val plain = LocalDate.of(2027, 11, 30); assertTrue(flags(n, plain).has("rosh_chodesh")); assertEquals(n, 0, times(n, plain))
+        }
+    }
+
     /** As the user wrote them; the chapter is small, under the name. */
     @Test fun theTitlesOfKabbalatShabbat() {
         val r = services.renderSegs(lib.segs("extras/kabbalat_shabbat/ashkenaz")!!, flags("ashkenaz", LocalDate.of(2026, 12, 26)), null)
