@@ -14,8 +14,13 @@ data class Profile(
 )
 
 /** The halachic flags of one day (rosh_chodesh, skip_tachanun, …), as the Siduron calendar gives them. */
-class DayFlags(val date: LocalDate, val flags: Set<String>, val omerDay: Int) {
-    fun has(f: String) = f in flags
+class DayFlags(val date: LocalDate, val flags: Set<String>, val omerDay: Int, private val yomTovThisWeek: Boolean = false) {
+    fun has(f: String) = f in flags || f == YOM_TOV_THIS_WEEK && yomTovThisWeek
+
+    companion object {
+        /** On מוצאי שבת: a יום טוב, ראש השנה or יום כיפור begins on this night or later, up to Friday. Not a flag of the calendar. */
+        const val YOM_TOV_THIS_WEEK = "yom_tov_this_week"
+    }
 }
 
 /**
@@ -70,6 +75,14 @@ class FlagTable(input: InputStream) {
         f.add(if (p.female) "gender_female" else "gender_male")
         f.add(if (p.israel) "in_israel" else "not_in_israel")
         if (p.withMinyan) f.add("with_minyan")
-        return DayFlags(date, f, omer[i].toInt())
+        // the night of מוצאי שבת is of the Sunday: that day and the five after it
+        val yomTov = "motzaei_shabbat" in f && (i..minOf(i + 5, days - 1)).any { isYomTov(sets[base[il][it].toInt() and 0xFFFF]) }
+        return DayFlags(date, f, omer[i].toInt(), yomTov)
+    }
+
+    private fun isYomTov(day: Array<String>) = day.any { it in YOM_TOV } && day.none { it.startsWith("chol_hamoed") }
+
+    private companion object {
+        val YOM_TOV = setOf("pesach", "shavuot", "sukkot", "shemini_atzeret", "simchat_torah", "rosh_hashanah", "yom_kippur")
     }
 }

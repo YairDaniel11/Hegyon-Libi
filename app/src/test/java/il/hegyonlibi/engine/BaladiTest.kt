@@ -178,6 +178,48 @@ class BaladiTest {
         check(shown("maariv", flags(2027, 1, 9)), "שירו לאל")
     }
 
+    /** What one who knows the rite answered: docs/baladi-questions.md. */
+    @Test fun answers() {
+        val yaanach = "יענך יי ביום צרה"; val tzitzit = "להתעטף בציצית"; val tefillin = listOf("להניח תפלין", "על מצות תפלין")
+        // יענך only on a day with תחנון: a Monday; ראש חודש, חנוכה, פורים, ערב פסח
+        check(shown("shacharit", flags(2026, 12, 28)), yaanach, tzitzit, *tefillin.toTypedArray(), "ברכות ציצית ותפילין")
+        for (f in listOf(flags(2027, 2, 8), flags(2027, 12, 28), flags(2027, 3, 23), flags(2027, 4, 21)))
+            check(shown("shacharit", f), tzitzit, *tefillin.toTypedArray(), "מזמור לתודה", "ובא לציון גואל", no = listOf(yaanach))
+        // תשעה באב: neither blessing; חול המועד: ציצית without תפילין
+        check(shown("shacharit", flags(2027, 8, 12)), "מזמור לתודה", no = tefillin + listOf(tzitzit, yaanach, "ברכות ציצית ותפילין", "ברכת ציצית"))
+        for (f in listOf(flags(2027, 4, 25), flags(2027, 10, 18)))
+            check(shown("shacharit", f), "ברכת ציצית", tzitzit, no = tefillin + listOf(yaanach, "ברכות ציצית ותפילין"))
+        // the psalm of the day of the week, and then the one of the day
+        for ((f, day) in listOf(flags(2026, 12, 20) to "יום ראשון", flags(2027, 3, 22) to "יום שני", flags(2027, 3, 23) to "יום שלישי"))
+            inOrder(shown("shacharit", f), "שיר של יום", day, "למועדים", "לתעניות ולפורים")
+        // סדר מוצאי שבת: not when a יום טוב comes in the same week; a flag is of the Sunday
+        val seder = listOf("סדר מוצאי שבת", "ישב בסתר", "ומקבלין דין מדין")
+        for (f in listOf(flags(2027, 1, 17), flags(2027, 10, 17), flags(2026, 9, 27))) check(shown("maariv", f), "ואתה הבדלת", *seder.toTypedArray())
+        for (f in listOf(flags(2027, 4, 18), flags(2027, 4, 25), flags(2027, 6, 6), flags(2027, 10, 10)))
+            check(shown("maariv", f), "ואתה הבדלת", no = seder)
+        check(shown("maariv", flags(2027, 1, 18)), no = seder)
+        // misprints of the קינות
+        val kinot = extras.render("kinot_tisha_beav", n, flags(2027, 8, 12))!!.items.joinToString("\n") { Text.plain(it.lines.joinToString(" ")) }
+        check(kinot, "איך נתמלאה", "ותוגה לעדינה: ולא אשא", "רבי חנינא בן חכינאי", "מעי מעי אוחילה", "ונסו יגון ואנחה",
+            no = listOf("נתמלאה א", "לעדינה: א ", "חנינא א ", "א וחילה", "עד ענה", "והנחה"))
+    }
+
+    /** ערב פסח is a weekday, in every rite: no יעלה ויבוא, no מוסף and nothing of יום טוב, in the night before it too. */
+    @Test fun eveOfPesach() {
+        for (x in listOf("ashkenaz", "sfard", "edot_mizrach", n)) {
+            val f = table.flagsFor(LocalDate.of(2027, 4, 21), Profile(x, false, true, true, "fourteenth"))!!
+            assertEquals("weekday", services.route("shacharit", f))
+            assertTrue(f.has("erev_pesach") && f.has("skip_tachanun") && (x == "edot_mizrach" || f.has("skip_mizmor_letodah")))
+            for (no in listOf("pesach", "yaaleh_veyavo", "musaf_day", "kriat_hatorah", "half_hallel", "full_hallel")) assertFalse(no, f.has(no))
+            for (s in listOf("shacharit", "mincha", "maariv")) {
+                val t = services.render(x, s, f)!!.items.joinToString("\n") { Text.plain(it.lines.joinToString(" ")) }
+                check(t, "רפאנו", no = listOf("יעלה ויבא", "יעלה ויבוא", "אתה בחרתנו", "תפילת מוסף"))
+            }
+        }
+        // ערב פסח on a Friday and פסח on שבת: סדר מוצאי שבת is said on the מוצאי שבת before
+        check(shown("maariv", flags(2029, 3, 25)), "ואתה הבדלת")
+    }
+
     /** A blessing that the source does not have is in another rite, and the first line says so. */
     @Test fun extrasOfAnotherRite() {
         val f = flags(2026, 12, 23)

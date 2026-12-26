@@ -160,15 +160,16 @@ for i in range(30, 37):
 # ---------- סדר מוצאי שבת ----------
 A = 'weekday/arvit.motzash'
 m = Page('motzaei-shabbat')
-seg(A, 'h', 'chonantanu', 'סדר מוצאי שבת')
+# every מוצאי שבת, unless a יום טוב comes after it in the same week: an answer of one who knows the rite
+seg(A, 'h', 'motzashSeder', 'סדר מוצאי שבת')
 m.skip(0)
-seg(A, 't', 'chonantanu,m_kaddish', m[1])
-seg(A, 'i', 'chonantanu', m[2])
-seg(A, 't', 'chonantanu', m[3])
-seg(A, 't', 'chonantanu', m[4])
-seg(A, 'i', 'chonantanu', m[5])
-seg(A, 't', 'chonantanu', m[6])
-seg(A, 't', 'chonantanu', m[7])
+seg(A, 't', 'motzashSeder,m_kaddish', m[1])
+seg(A, 'i', 'motzashSeder', m[2])
+seg(A, 't', 'motzashSeder', m[3])
+seg(A, 't', 'motzashSeder', m[4])
+seg(A, 'i', 'motzashSeder', m[5])
+seg(A, 't', 'motzashSeder', m[6])
+seg(A, 't', 'motzashSeder', m[7])
 
 # ---------- ספירת העומר ----------
 c = Page('omer')
@@ -228,6 +229,20 @@ for i in range(len(bm.lines)):
 
 # ---------- קינות לתשעה באב ----------
 K = 'extras/kinot_tisha_beav'
+# Misprints of the site, confirmed by one who knows the rite (README.md). source/ keeps them as they are.
+FIXES = [('kinot-erev', 'נתמלאה (א) (', 'נתמלאה ('), ('kinot-shacharit', 'לעדינה: (א) ולא', 'לעדינה: ולא'),
+         ('kinot-shacharit', 'חנינא (א) בן', 'חנינא בן'), ('kinot-shacharit', 'מעי מעי א וחילה', 'מעי מעי אוחילה'),
+         ('kinot-shacharit', 'עד ענה בכיה', 'עד אנה בכיה'), ('kinot-shacharit', 'ונסו יגון והנחה', 'ונסו יגון ואנחה')]
+
+
+def fixed(name, i, text):
+    for x in [x for x in FIXES if x[0] == name and x[1] in text]:
+        assert text.count(x[1]) == 1, (name, i, x)
+        text = text.replace(x[1], x[2])
+        FIXES.remove(x)
+    return text
+
+
 kb, ke, ks = Page('kinot-lifnei-hamegilla'), Page('kinot-erev'), Page('kinot-shacharit')
 # the site has U+200D between the letters of a few words of a psalm; it isn't shown and isn't in old fonts
 for page, head, said_not in (
@@ -236,7 +251,8 @@ for page, head, said_not in (
         (ks, 'קינות לשחרית תשעה באב', (0, 84))):
     seg(K, 'h', '', head)
     for i in range(len(page.lines)):
-        seg(K, 'i' if i in said_not else 't', '', page[i].replace('\u200d', ''))
+        seg(K, 'i' if i in said_not else 't', '', fixed(page.name, i, page[i].replace('\u200d', '')))
+assert not FIXES, FIXES
 
 for x in (rh, suk, pes, tora, o, m, c, h, w, b, p, bm, kb, ke, ks):
     x.done()

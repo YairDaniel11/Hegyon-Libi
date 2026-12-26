@@ -309,6 +309,18 @@ def shacharit(r):
     end = next(i for i in range(b + 1, len(r.g)) if bare(r.g[i][2]).startswith('יי אלהי ישראל'))
     for i in range(a, b): r.g[i][1] = r.g[i][1] + ['mon']
     for i in range(b, end): r.g[i][1] = r.g[i][1] + ['thu']
+    # answers of one who knows the rite: no יענך on a day without תחנון, no ציצית and תפילין in the morning
+    # of תשעה באב, no תפילין on חול המועד
+    r.tag('למנצח', ['lamnatzeach'], 1, 'h')
+    r.tag('למנצח מזמור לדוד יענך', ['lamnatzeach'])
+    i, j = r.find('למנצח', 1, 'h')[0], r.find('למנצח מזמור לדוד יענך', 1)[0]
+    for x in r.g[i + 1:j]: x[1] = x[1] + ['lamnatzeach']
+    i = r.find('ברכות ציצית ותפילין', 1, 'h')[0]
+    r.g[i][1] = r.g[i][1] + ['noTishaaBeav', 'noCholHamoed']
+    r.g.insert(i, ['h', ['noTishaaBeav', 'cholHamoed'], 'ברכת ציצית'])
+    r.tag('ברוך אתה יי אלהינו מלך העולם, אשר קדשנו במצותיו וצונו להתעטף בציצית', ['noTishaaBeav'])
+    for x in ('וצונו להניח תפלין', 'וצונו על מצות תפלין'):
+        r.tag('ברוך אתה יי אלהינו מלך העולם, אשר קדשנו במצותיו, ' + x, ['noTishaaBeav', 'noCholHamoed'])
     r.note(r.find('חצי קדיש', None, 'h')[-1], 'כאן אומרים הלל. ' + MISSING, ['hallel'])
     r.note(len(r.g), 'תפילת מוסף חסרה במקור של נוסח זה.', ['musaf'])
 

@@ -21,6 +21,8 @@ const FIXES = { 'js/calendar.js': [
   // מנחה of ערב שבת has no תחנון: the plugin left it out only on days with none in שחרית too.
   ["if (f.has(DF.erevShavuot)) skipMinchaOnly = true;",
     "if (f.has(DF.erevShavuot) || f.has(DF.dayFriday)) skipMinchaOnly = true;"],
+  // ערב פסח had the flags of פסח itself: יעלה ויבוא, מוסף and the prayers of יום טוב in place of a weekday's.
+  ["{ f.add(DF.pesach); f.add(DF.erevPesach); }", "{ f.add(DF.erevPesach); }"],
 ], 'js/services.js': [
   // Hiding אבינו מלכנו also hid what the source has after it with no heading: נפילת אפיים, שומר ישראל, a קדיש.
   ["while (j < segs.length && segs[j].kind !== 'header') j++;",

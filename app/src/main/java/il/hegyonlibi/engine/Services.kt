@@ -355,8 +355,12 @@ class Services(private val lib: Library) {
             "israel" -> has("in_israel")
             "ledavid" -> has("ladavid_season")
             "tfilin" -> !has("skip_tefillin")
+            "cholHamoed" -> has("chol_hamoed_pesach") || has("chol_hamoed_sukkot")
+            "noCholHamoed" -> !has("chol_hamoed_pesach") && !has("chol_hamoed_sukkot")
             "kipur", "avinu_malkenu_kipur" -> has("yom_kippur")
             "chonantanu", "havdala" -> has("motzaei_shabbat")
+            // סדר מוצאי שבת of the בלדי: not before a יום טוב in the same week
+            "motzashSeder" -> has("motzaei_shabbat") && !has(DayFlags.YOM_TOV_THIS_WEEK)
             "noChonantanu" -> !has("motzaei_shabbat")
             // ויהי נעם and ואתה קדוש of מוצאי שבת; the ואתה קדוש of תשעה באב is apart in the source, after the קינות
             "kadosh", "em_kadosh" -> has("motzaei_shabbat") && !has("tisha_beav")
