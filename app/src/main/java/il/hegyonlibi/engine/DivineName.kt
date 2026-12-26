@@ -93,6 +93,9 @@ object DivineName {
         return isNotNameWord(m.groupValues[1].replace(MARKS_RANGE, ""))
     }
 
+    /** Has [text] the Name itself, not only ה'? */
+    fun isWritten(text: String) = TETRA.containsMatchIn(text)
+
     fun apply(text: String, mode: String): String {
         if (mode == SOURCE || text.isEmpty()) return text
         val s1 = TETRA.replace(text) { m -> if (threeLettersBefore(text, m.range.first)) m.value else renderName(m.value, mode) }

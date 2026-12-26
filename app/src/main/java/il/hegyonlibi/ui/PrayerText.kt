@@ -4,6 +4,10 @@ import android.content.Context
 import android.graphics.Canvas
 import android.os.Build
 import android.text.Layout
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.AlignmentSpan
+import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -118,6 +122,16 @@ class PrayerText(ctx: Context) : TextView(ctx) {
                     look(1f, Colors.of(p.colorSpecial, bg) ?: t.readerText, f, 8, 4, 4)
                 }
                 else -> look(1f, t.readerText, f, 0, 2, 2)
+            }
+        }
+
+        /** A heading whose second line is small, at the right side, under the name. */
+        fun withSub(s: CharSequence): CharSequence {
+            val at = s.indexOf('\n')
+            if (at < 0) return s
+            return SpannableString(s).apply {
+                setSpan(RelativeSizeSpan(0.7f), at + 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(AlignmentSpan.Standard(Layout.Alignment.ALIGN_NORMAL), at + 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
 

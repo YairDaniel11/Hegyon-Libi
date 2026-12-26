@@ -222,6 +222,11 @@ news3() {
   $A shell date -s 20261224.100000 >/dev/null; setp nusach=ashkenaz; item page:rows 3; texts | head -12; find "קבלת שבת"; tapby "הסתרה"; value homeHidden
   $A shell date -s 20261225.160000 >/dev/null; setp nusach=ashkenaz; key 10 4; echo "  ערבית:"; texts | head -4
   echo "  קינות:"; item x:kinot_tisha_beav 4; key 12 2; texts | head -8; key 4 1; $A shell date -s 20270811.190000 >/dev/null; setp nusach=ashkenaz; key 10 4; key 12 2; for i in 1 2 3; do texts | grep "קינה"; key 20 1; key 20 1; key 20 1; key 20 1; done | awk '!x[$0]++'; key 4 1
+  step "the chapters under the titles of קבלת שבת, in the page and in the list; the eve of ראש חודש; ויתן לך at the end"
+  $A shell date -s 20261225.120000 >/dev/null; setp nusach=ashkenaz; item x:kabbalat_shabbat 4; key 12 2; tapby "4. ה' מלך תגל הארץ"; texts | head -5; see 77-chapter; key 12 2; for i in 1 2 3 4 5 6 7 8 9; do key 20 0; done; sleep 1; texts | tail -14; see 77-chapters; key 4 1
+  setp nusach=ashkenaz fontSize=30; item x:kabbalat_shabbat 4; key 12 2; tapby "5. מזמור שירו לה' שיר חדש"; see 77-large
+  $A shell date -s 20270308.130000 >/dev/null; for n in ashkenaz sfard edot_mizrach; do setp nusach=$n; texts | grep "אין תחנון" | head -1; key 9 4; key 12 2; for i in 1 2 3 4; do texts; for j in 1 2 3 4 5 6; do key 20 0; done; sleep 1; done | awk '!x[$0]++' | tail -9 | tr '\n' '|'; echo; key 4 1; done
+  $A shell date -s 20261226.190000 >/dev/null; for n in ashkenaz sfard; do setp nusach=$n; key 10 4; key 12 2; for i in $(seq 1 34); do key 20 0; done; sleep 1; echo "  $n:"; texts | tail -8; [ $n = ashkenaz ] && see 78-motzash; key 23 4; texts | head -5; done
   step "what belongs to today is first in its page"
   for d in 20271228.160000 20270322.170000 20270811.180000 20261226.150000 20261220.100000 20261229.100000; do $A shell date -s $d >/dev/null; setp nusach=ashkenaz; item page:more 3; echo "  $d:"; texts | head -6; done
   $A shell date -s 20271228.160000 >/dev/null; setp nusach=ashkenaz; item page:more 3; see 64-today; key 23 4; texts | head -3; item page:look 3; find "גופן התפילה"; sleep 1; see 65-fonts; for i in 1 2 3 4 5 6 7 8; do key 20 0; done; sleep 1; see 65-fonts-2; key 4 1

@@ -44,6 +44,58 @@ class ShabbatEveTest {
         repeat(1500) { assertTrue("$d", flags("sfard", d).has("skip_tachanun_mincha")); d = d.plusDays(7) }
     }
 
+    /** מנחה before a day with no תחנון has none either, in every rite; the day itself is as it was in שחרית. */
+    @Test fun noTachanunInMinchaBeforeADayWithNone() {
+        val eves = mapOf("ראש חודש" to LocalDate.of(2027, 3, 8), "תשעה באב" to LocalDate.of(2027, 8, 11), "טו באב" to LocalDate.of(2027, 8, 17),
+            "לג בעומר" to LocalDate.of(2027, 5, 24), "פסח שני" to LocalDate.of(2027, 5, 20))
+        val tachanun = Regex("^תחנון|^תחנונים$|נפילת אפי|בבית האבל אין אומרים|^שומר ישראל|ואנחנו לא נדע")
+        for (n in rites) for ((name, d) in eves) {
+            assertEquals("$n $name", emptyList<String>(), shown(n, "mincha", d).filter { tachanun.containsMatchIn(it) })
+            assertTrue("$n $name", shown(n, "shacharit", d).any { tachanun.containsMatchIn(it) })
+        }
+        // every such day of the calendar, but for ערב יום כיפור and תענית אסתר
+        var d = LocalDate.of(2026, 1, 1)
+        repeat(9000) {
+            val f = flags("sfard", d); val next = flags("sfard", d.plusDays(1))
+            if (!f.has("shabbat")) {
+                val none = next.has("skip_tachanun") && !next.has("erev_yom_kippur") && !next.has("fast_esther")
+                assertEquals("$d", f.has("skip_tachanun") || f.has("day_friday") || none, f.has("skip_tachanun_mincha"))
+            }
+            d = d.plusDays(1)
+        }
+    }
+
+    /** The very end of ערבית of מוצאי שבת, after הבדלה and what is said in some days; not on another night. */
+    @Test fun vayitenLechaIsLast() {
+        for (n in listOf("ashkenaz", "sfard")) {
+            for (sunday in listOf(LocalDate.of(2026, 12, 27), LocalDate.of(2027, 5, 2), LocalDate.of(2027, 9, 12))) {
+                val r = services.render(n, "maariv", flags(n, sunday))!!
+                assertEquals("$n $sunday", "ויתן לך", Text.plain(r.sections.last()))
+                assertEquals("$n $sunday", 1, r.sections.count { Text.plain(it) == "ויתן לך" })
+                assertTrue(n, r.sections.map { Text.plain(it) }.let { it.indexOf("עלינו לשבח") in 0 until it.indexOf("הבדלה") })
+            }
+            assertFalse(shown(n, "maariv", LocalDate.of(2026, 12, 28)).any { it.startsWith("ויתן לך") })
+        }
+    }
+
+    /** As the user wrote them; the chapter is small, under the name. */
+    @Test fun theTitlesOfKabbalatShabbat() {
+        val r = services.renderSegs(lib.segs("extras/kabbalat_shabbat/ashkenaz")!!, flags("ashkenaz", LocalDate.of(2026, 12, 26)), null)
+        assertEquals(listOf("ידיד נפש", "לכו נרננה", "שירו לה' שיר חדש", "ה' מלך תגל הארץ", "מזמור שירו לה' שיר חדש", "ה' מלך ירגזו עמים",
+            "מזמור לדוד", "אנא בכח", "לכה דודי", "מזמור שיר ליום השבת", "ה' מלך גאות לבש", "קדיש", "במה מדליקין", "קדיש דרבנן"), r.sections)
+        assertEquals(listOf(null, "פרק צה", "פרק צו", "פרק צז", "פרק צח", "פרק צט", "פרק כט", null, null, "פרק צב", "פרק צג", null, null, null), r.subs)
+        // each is over its own psalm
+        val s = r.words()
+        for ((title, first) in listOf("לכו נרננה" to "לכו נרננה", "מזמור לדוד" to "מזמור לדוד הבו", "ה מלך גאות לבש" to "יהוה מלך גאות", "ה מלך תגל" to "יהוה מלך תגל",
+            "ה מלך ירגזו" to "יהוה מלך ירגזו", "שירו לה שיר" to "שירו ליהוה שיר חדש", "מזמור שירו לה" to "מזמור שירו ליהוה", "מזמור שיר ליום" to "מזמור שיר ליום השבת טוב"))
+            assertTrue(title, s.withIndex().any { (i, x) -> r.items[i].type == Item.HEADER && x.startsWith(title) && s.drop(i + 1).take(2).any { it.replace(Regex(" +"), " ").startsWith(first) } })
+        // the Name in a title stays as it was written, and in the psalm it is as in the settings
+        val shown = il.hegyonlibi.Catalog.withName(Passages.arrange(r, true), "yy")
+        assertTrue("ה' מלך תגל הארץ" in shown.sections)
+        assertEquals("פרק צז", shown.subs[3])
+        assertTrue(shown.items.none { it.type != Item.HEADER && "יהוה" in Text.plain(it.text) })
+    }
+
     @Test fun arvitOfAshkenazBeginsWithBarchu() {
         val night = LocalDate.of(2026, 12, 26)
         val s = shown("ashkenaz", "maariv", night)

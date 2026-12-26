@@ -337,6 +337,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
             val tv = (convert as? PrayerText) ?: PrayerText.make(act)
             val it = items[i]
             val text = texts[i] ?: Fonts.fit(p.font, it.text).let { s -> if (s.indexOf('<') >= 0 || s.indexOf('&') >= 0) Html.fromHtml(s.replace("\n", "<br>")) else s }
+                .let { s -> if (it.type == Item.HEADER && it.lines.size > 1) PrayerText.withSub(s) else s }
                 .also { t -> texts[i] = t }
             val te = accents[i] ?: Teamim.has(text).also { h -> accents[i] = h }
             PrayerText.style(tv, ui, p, it.type, te, size)
@@ -535,7 +536,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
     fun sections() {
         val o = opened ?: return
         if (o.rendered.nav.isEmpty()) { ui.toast("אין קטעים בתפילה הזו"); return }
-        ui.choose("קטעים", o.rendered.sections, currentSection(), numbered = true) { i -> toItem(o.rendered.nav[i]) }
+        ui.choose("קטעים", o.rendered.sections, currentSection(), o.rendered.subs, numbered = true) { i -> toItem(o.rendered.nav[i]) }
     }
 
     private fun setSize(v: Int) {

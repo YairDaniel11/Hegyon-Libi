@@ -21,6 +21,16 @@ const FIXES = { 'js/calendar.js': [
   // מנחה of ערב שבת has no תחנון: the plugin left it out only on days with none in שחרית too.
   ["if (f.has(DF.erevShavuot)) skipMinchaOnly = true;",
     "if (f.has(DF.erevShavuot) || f.has(DF.dayFriday)) skipMinchaOnly = true;"],
+  // The same מנחה before a day that has none, as the user of the app asked: ערב ראש חודש, ערב תשעה באב …
+  // Not before ערב יום כיפור, and not before תענית אסתר, which is not such a day (the plugin has it as one).
+  ["if (f.has(DF.skipTachanun)) f.add(DF.skipLamenatzeach);",
+    `if (f.has(DF.skipTachanun)) f.add(DF.skipLamenatzeach);
+    if (!ctx.eve && !f.has(DF.shabbat) && !f.has(DF.skipTachanunMincha)) {
+      var tomorrow = new Date(date.getTime()); tomorrow.setDate(tomorrow.getDate() + 1);
+      var next = flagsFor(tomorrow, Object.assign({}, ctx, { eve: true })).flags;
+      if (next.indexOf(DF.skipTachanun) >= 0 && next.indexOf(DF.erevYomKippur) < 0 && next.indexOf(DF.fastEsther) < 0)
+        f.add(DF.skipTachanunMincha);
+    }`],
   // ערב פסח had the flags of פסח itself: יעלה ויבוא, מוסף and the prayers of יום טוב in place of a weekday's.
   ["{ f.add(DF.pesach); f.add(DF.erevPesach); }", "{ f.add(DF.erevPesach); }"],
 ], 'js/services.js': [
@@ -63,10 +73,18 @@ require('./breaks.js').addBreaks(chunks);
     if (i <= 0) throw new Error('קבלת שבת: no ' + first);
     return i;
   };
-  // The titles of its parts in אשכנז, in the text and in the list of sections: the source's one, and
-  // after it the one to show. The user is to write them; what is not here stays as in the source
-  // (תהילים צה, צו, צז, צח, צט, כט, צב, צג).
+  // The titles of its parts in אשכנז, in the text and in the list of sections, as the user of the app
+  // wrote them: the source's one, and after it the one to show. A second line is written small, under it.
   const TITLES = {
+    'תהילים צה': "לכו נרננה\nפרק צה",
+    'תהילים צו': "שירו לה' שיר חדש\nפרק צו",
+    'תהילים צז': "ה' מלך תגל הארץ\nפרק צז",
+    'תהילים צח': "מזמור שירו לה' שיר חדש\nפרק צח",
+    'תהילים צט': "ה' מלך ירגזו עמים\nפרק צט",
+    'תהילים כט': "מזמור לדוד\nפרק כט",
+    'תהילים צב': "מזמור שיר ליום השבת\nפרק צב",
+    'תהילים צג': "ה' מלך גאות לבש\nפרק צג",
+    'קדיש יתום': "קדיש",
   };
   const NIGHT = { ashkenaz: 'ברכו', sfard: 'ברכו', edot_mizrach: 'תפילת ערבית של שבת' };
   for (const [n, first] of Object.entries(NIGHT)) {
@@ -81,6 +99,15 @@ require('./breaks.js').addBreaks(chunks);
     own[own.indexOf(s[0])] = { ...s[0], text: to };
   }
   ctx.SIDURON_CATALOG.extras.items.push({ id: 'kabbalat_shabbat', title: 'קבלת שבת', category: 'תפילות', nusachim: ['ashkenaz', 'sfard', 'edot_mizrach'] });
+  // ויתן לך of מוצאי שבת is after everything, as the user of the app asked: in ספרד it is there in the source,
+  // and in אשכנז it was before עלינו לשבח. The other rites have none in the source.
+  for (const n of ['ashkenaz', 'sfard']) {
+    const night = chunks[`weekday/${n}/arvit`], i = night.findIndex(s => s.kind === 'header' && bare(s) === 'ויתן לך');
+    let j = i + 1;
+    while (j < night.length && night[j].kind !== 'header') j++;
+    if (i < 0 || !night.slice(i, j).every(s => (s.cond || []).join() === 'sun')) throw new Error('ויתן לך of ' + n);
+    night.push(...night.splice(i, j - i));
+  }
   // each קינה is a section of its own; in the source its name is only an instruction
   // (on their page, and in ערבית of the night)
   for (const k of ['extras/kinot_tisha_beav/ashkenaz', 'weekday/ashkenaz/arvit', 'weekday/sfard/arvit']) {

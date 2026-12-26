@@ -271,8 +271,8 @@ object Catalog {
         return l.map { it to titleOf(ctx, it) }
     }
 
-    /** The Name as the user wants it, in every line. */
+    /** The Name as the user wants it, in every line. A title stays as it is written ("ה' מלך"). */
     fun withName(r: Rendered, mode: String): Rendered =
         if (mode == DivineName.SOURCE) r
-        else Rendered(r.items.map { it.with(it.lines.map { l -> DivineName.apply(l, mode) }) }, r.nav, r.start)
+        else Rendered(r.items.map { if (it.type == Item.HEADER && !DivineName.isWritten(it.text)) it else it.with(it.lines.map { l -> DivineName.apply(l, mode) }) }, r.nav, r.start)
 }
