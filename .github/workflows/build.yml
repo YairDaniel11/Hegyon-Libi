@@ -89,7 +89,7 @@ jobs:
         run: |
           B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); O=app/build/outputs/apk/release/app-release.apk
           cp $O this.apk; cp before/draft.apk lower.apk || cp old.apk lower.apk
-          make() { sed -i -E "s/versionCode = [0-9]+/versionCode = 99/; s/versionName = \"[^\"]*\"/versionName = \"1.5\"/; s/applicationId = \"[^\"]*\"/applicationId = \"$1\"/" app/build.gradle.kts; ./gradlew assembleRelease -x lintVitalRelease --console=plain -q; cp $O $2; }
+          make() { sed -i -E "s/versionCode = [0-9]+/versionCode = 99/; s/versionName = \"[^\"]*\"/versionName = \"1.6\"/; s/applicationId = \"[^\"]*\"/applicationId = \"$1\"/" app/build.gradle.kts; ./gradlew assembleRelease -x lintVitalRelease --console=plain -q; cp $O $2; }
           make il.hegyonlibi higher.apk; make il.hegyonlibi.other other-app.apk; git checkout app/build.gradle.kts
           keytool -genkeypair -keystore k.jks -storepass 123456 -keyalg RSA -alias a -dname CN=x -validity 999
           cp higher.apk other-key.apk; $B/apksigner sign --ks k.jks --ks-pass pass:123456 --min-sdk-version 19 other-key.apk

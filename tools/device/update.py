@@ -99,7 +99,7 @@ run('cd ca-test && openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out
 for n, san in (("good", names), ("wrong", "DNS:example.com")):
     open("ca-test/%s.ext" % n, "w").write("subjectAltName=%s\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n" % san)
     run('cd ca-test && openssl req -newkey rsa:2048 -nodes -keyout %s.key -out %s.csr -subj "/CN=x" && openssl x509 -req -in %s.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 90 -sha256 -extfile %s.ext -out %s.pem' % ((n,) * 5))
-now = {"tag": "v1.5", "file": HIGH, "cut": 0, "busy": 0}; seen = []
+now = {"tag": "v1.6", "file": HIGH, "cut": 0, "busy": 0}; seen = []
 
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -111,7 +111,7 @@ class H(http.server.BaseHTTPRequestHandler):
         apk = open(now["file"], "rb").read()
         if h.startswith("api.") and now["busy"]: code = 403
         elif h.startswith("api."): body = json.dumps({"tag_name": now["tag"], "body": "### חדש\n- **בדיקה** של [עדכון](https://example.com)", "assets": [{"name": "hegyon-libi.apk", "size": len(apk), "browser_download_url": "https://github.com/a/hegyon-libi.apk"}]}).encode()
-        elif self.path.endswith("/releases/latest"): code, loc = 302, "https://github.com" + self.path.replace("latest", "tag/v1.5" if now["busy"] == 1 else "").rstrip("/")
+        elif self.path.endswith("/releases/latest"): code, loc = 302, "https://github.com" + self.path.replace("latest", "tag/v1.6" if now["busy"] == 1 else "").rstrip("/")
         elif h.startswith("github.com") and "/releases" in self.path and "/download/" not in self.path: body = b"page"
         elif h.startswith("github.com"): code, loc = 302, "https://release-assets.githubusercontent.com/b"
         else: body = apk
@@ -154,12 +154,12 @@ for d in ("/data/misc/keychain/cacerts-added", "/data/misc/user/0/cacerts-added"
     sh("mkdir %s" % d); sh("cat /data/local/tmp/ca.pem > %s/%s.0" % (d, h)); sh("chmod 755 %s; chmod 644 %s/%s.0; chown system.system %s %s/%s.0; restorecon -R %s" % (d, d, h, d, d, h, d))
 seen.clear(); to(PORT + 1); t = ask(); print("  ", t, seen[:3]); check("another server's name: refused", "לא אומת" in t)
 seen.clear(); to(PORT); t = ask(); print("  ", t, seen, log()); see("92-offer")
-check("a new version is offered", "יש גרסה חדשה: 1.5" in t); check("the words of the release, with no signs of a page", "בדיקה של עדכון" in t and "**" not in t and "http" not in t)
+check("a new version is offered", "יש גרסה חדשה: 1.6" in t); check("the words of the release, with no signs of a page", "בדיקה של עדכון" in t and "**" not in t and "http" not in t)
 check("nothing is downloaded before a yes", len(seen) == 1)
 tap("לא עכשיו"); check("a no: nothing is downloaded", len(seen) == 1 and not left())
-now["tag"] = "v1.4"; t = ask(); print("  ", t); check("the same version: it is the last", "היא האחרונה" in t); now["tag"] = "v1.5"
+now["tag"] = "v1.5"; t = ask(); print("  ", t); check("the same version: it is the last", "היא האחרונה" in t); now["tag"] = "v1.6"
 
-now["busy"] = 1; seen.clear(); t = ask(); print("  ", t, seen, log()); check("GitHub limits the questions: asked by its page", "יש גרסה חדשה: 1.5" in t)
+now["busy"] = 1; seen.clear(); t = ask(); print("  ", t, seen, log()); check("GitHub limits the questions: asked by its page", "יש גרסה חדשה: 1.6" in t)
 now["busy"] = 2; seen.clear(); t = ask(); print("  ", t, seen); check("  and there with no public version", "עוד לא יצאה" in t)
 now["busy"] = 0
 
