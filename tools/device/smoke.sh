@@ -60,6 +60,8 @@ scrolls() { kbd; for te in none all; do for j in false true; do setp teamim=$te 
   $A shell dumpsys SurfaceFlinger --latency-clear $WIN >/dev/null; hold 108 2; echo "  teamim=$te justify=$j:"; frames; sleep 1; $A logcat -d | tr -d '\r' | grep "\[hegyon\] rolled" | tail -1 | sed 's/^.*\[hegyon\]/   /'; $A shell am force-stop il.hegyonlibi; done; done; }
 item() { $A shell am start -n il.hegyonlibi/.MainActivity --es item "$1" >/dev/null 2>&1; sleep "${2:-2}"; }
 inplace() { $A logcat -d | tr -d '\r' | grep "\[hegyon\] in place" | tail -"$1" | sed 's/^.*\[hegyon\]/   /'; }
+# the words around $2 on the screen, without vowels
+plain() { python3 -c "import re,sys;t=re.sub('[\u0591-\u05c7]','',open(sys.argv[1],encoding='utf8').read());i=t.find(sys.argv[2]);print(t[max(0,i-25):i+35] if i>=0 else '')" "$1" "$2"; }
 value() { $A shell cat $PREFS | tr -d '\r' | grep -o "name=\"$1\"[^/]*" | head -1; }
 notes2() {
   step "a held key: the text goes on evenly (as on the user's phone: 240x320)"; real; scrolls
@@ -225,12 +227,12 @@ news3() {
   step "the chapters under the titles of קבלת שבת, in the page and in the list; the eve of ראש חודש; ויתן לך at the end"
   $A shell date -s 20261225.120000 >/dev/null; setp nusach=ashkenaz; item x:kabbalat_shabbat 4; key 12 2; tapby "4. ה' מלך תגל הארץ"; texts | head -5; see 77-chapter; key 12 2; for i in 1 2 3 4 5 6 7 8 9; do key 20 0; done; sleep 1; texts | tail -14; see 77-chapters; key 4 1
   setp nusach=ashkenaz fontSize=30; item x:kabbalat_shabbat 4; key 12 2; tapby "5. מזמור שירו לה' שיר חדש"; see 77-large
-  $A shell date -s 20270308.130000 >/dev/null; for n in ashkenaz sfard edot_mizrach; do setp nusach=$n; texts | grep "אין תחנון" | head -1; key 9 4; key 12 2; for i in 1 2 3 4; do texts; for j in 1 2 3 4 5 6; do key 20 0; done; sleep 1; done | awk '!x[$0]++' | tail -9 | tr '\n' '|'; echo; key 4 1; done
+  $A shell date -s 20270308.130000 >/dev/null; for n in ashkenaz sfard edot_mizrach; do setp nusach=$n; texts | grep "אין תחנון" | head -1; key 9 5; key 12 3; for i in 1 2 3 4; do texts; for j in 1 2 3 4 5 6; do key 20 0; done; sleep 1; done > "$OUT/w.txt"; awk '!x[$0]++' "$OUT/w.txt" | tail -9; key 4 1; done
   $A shell date -s 20261226.190000 >/dev/null; for n in ashkenaz sfard; do setp nusach=$n; key 10 4; key 12 2; for i in $(seq 1 34); do key 20 0; done; sleep 1; echo "  $n:"; texts | tail -8; [ $n = ashkenaz ] && see 78-motzash; key 23 4; texts | head -5; done
   step "בורא מאורי האש in הבדלה of ערבית, and ולכפרת פשע in מוסף"
   $A shell date -s 20261226.190000 >/dev/null; for n in ashkenaz sfard edot_mizrach; do setp nusach=$n; key 10 4; key 10 2; key 13 2; [ $n = edot_mizrach ] || key 13 2
     for i in 1 2 3 4 5 6; do texts; key 15 1; done | awk '!x[$0]++' > "$OUT/w.txt"; echo "  $n:"; head -3 "$OUT/w.txt"; grep -n "האש\|לאור הנר" "$OUT/w.txt"; done
-  $A shell date -s 20270208.080000 >/dev/null; for n in ashkenaz sfard edot_mizrach; do setp nusach=$n; key 8 5; key 12 2; echo "  $n:"; find "[0-9]*. .*מוסף.*"; for i in $(seq 1 14); do texts; key 15 1; done | awk '!x[$0]++' > "$OUT/w.txt"; head -3 "$OUT/w.txt"; grep -n "פשע\|פָּשַׁע\|פֶּשַׁע\|פָּשַׁע" "$OUT/w.txt" | cut -c1-400; done; see 79-musaf
+  $A shell date -s 20270208.080000 >/dev/null; for n in ashkenaz sfard edot_mizrach; do setp nusach=$n; key 8 5; key 12 2; echo "  $n:"; find "[0-9]*. .*מוסף.*"; for i in $(seq 1 34); do texts >/dev/null; f=$(plain "$OUT/u.xml" "ולכפרת פשע"); [ -n "$f" ] && break; key 15 0; done; echo "  page $i: $f"; see 79-musaf-$n; done
   step "what belongs to today is first in its page"
   for d in 20271228.160000 20270322.170000 20270811.180000 20261226.150000 20261220.100000 20261229.100000; do $A shell date -s $d >/dev/null; setp nusach=ashkenaz; item page:more 3; echo "  $d:"; texts | head -6; done
   $A shell date -s 20271228.160000 >/dev/null; setp nusach=ashkenaz; item page:more 3; see 64-today; key 23 4; texts | head -3; item page:look 3; find "גופן התפילה"; sleep 1; see 65-fonts; for i in 1 2 3 4 5 6 7 8; do key 20 0; done; sleep 1; see 65-fonts-2; key 4 1
