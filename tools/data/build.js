@@ -120,6 +120,19 @@ require('./breaks.js').addBreaks(chunks);
     if (i < 0 || !night.slice(i, j).every(s => (s.cond || []).join() === 'sun')) throw new Error('ויתן לך of ' + n);
     night.push(...night.splice(i, j - i));
   }
+  // מנחה of אשכנז: the title תחנון was before אבינו מלכנו, so on days that have it, תחנון itself was under
+  // the title of אבינו מלכנו. As in שחרית, the title and its notes are after it.
+  {
+    const day = chunks['weekday/ashkenaz/mincha'];
+    const i = day.findIndex(s => s.kind === 'header' && bare(s) === 'תחנון');
+    let j = i + 1;
+    while (j < day.length && day[j].kind !== 'header') j++;
+    let k = j;
+    while (k < day.length && /^(אבינו מלכנו|מכאן אומרים|עד כאן)/.test(bare(day[k]))) k++;
+    if (i < 0 || day.slice(i + 1, j).some(s => s.kind !== 'instruction') || k === j || bare(day[k]) !== 'נפילת אפיים')
+      throw new Error('תחנון of מנחה, אשכנז');
+    day.splice(i, k - i, ...day.slice(j, k), ...day.slice(i, j));
+  }
   // each קינה is a section of its own; in the source its name is only an instruction
   // (on their page, and in ערבית of the night)
   for (const k of ['extras/kinot_tisha_beav/ashkenaz', 'weekday/ashkenaz/arvit', 'weekday/sfard/arvit']) {

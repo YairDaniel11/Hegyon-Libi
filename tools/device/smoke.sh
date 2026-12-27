@@ -233,6 +233,10 @@ news3() {
   $A shell date -s 20261226.190000 >/dev/null; for n in ashkenaz sfard edot_mizrach; do setp nusach=$n; key 10 4; key 10 2; key 13 2; [ $n = edot_mizrach ] || key 13 2
     for i in 1 2 3 4 5 6; do texts; key 15 1; done | awk '!x[$0]++' > "$OUT/w.txt"; echo "  $n:"; head -3 "$OUT/w.txt"; grep -n "האש\|לאור הנר" "$OUT/w.txt"; done
   $A shell date -s 20270208.080000 >/dev/null; for n in ashkenaz sfard edot_mizrach; do setp nusach=$n; key 8 5; key 12 2; echo "  $n:"; find "[0-9]*. .*מוסף.*"; for i in $(seq 1 34); do texts >/dev/null; f=$(plain "$OUT/u.xml" "ולכפרת פשע"); [ -n "$f" ] && break; key 15 0; done; echo "  page $i: $f"; see 79-musaf-$n; done
+  step "תחנון in מנחה of a plain weekday, in the four rites; and after אבינו מלכנו on a fast day"
+  for x in 20270113:ashkenaz 20270113:sfard 20270113:edot_mizrach 20270113:teiman_baladi 20261220:ashkenaz; do $A shell date -s ${x%:*}.130000 >/dev/null; n=${x#*:}; echo "  $x:"; setp nusach=$n; key 9 5; key 12 3
+    for i in 1 2 3 4 5; do texts; for j in 1 2 3 4; do key 20 0; done; sleep 1; done > "$OUT/w.txt"; grep "[0-9]\\. " "$OUT/w.txt" | sed 's/\* //' | awk '!x[$0]++' | tail -7 | tr '\n' '|'; echo
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do key 19 0; done; find "[0-9]*. תחנו.*"; see 80-$n; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do texts; key 15 1; done | awk '!x[$0]++' | cut -c1-60 | awk '/עלינו לשבח|מזמורי תהלים/{exit} 1' | tail -24; done
   step "what belongs to today is first in its page"
   for d in 20271228.160000 20270322.170000 20270811.180000 20261226.150000 20261220.100000 20261229.100000; do $A shell date -s $d >/dev/null; setp nusach=ashkenaz; item page:more 3; echo "  $d:"; texts | head -6; done
   $A shell date -s 20271228.160000 >/dev/null; setp nusach=ashkenaz; item page:more 3; see 64-today; key 23 4; texts | head -3; item page:look 3; find "גופן התפילה"; sleep 1; see 65-fonts; for i in 1 2 3 4 5 6 7 8; do key 20 0; done; sleep 1; see 65-fonts-2; key 4 1

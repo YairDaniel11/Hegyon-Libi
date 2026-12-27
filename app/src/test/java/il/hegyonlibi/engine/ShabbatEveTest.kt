@@ -106,6 +106,33 @@ class ShabbatEveTest {
         }
     }
 
+    /** The whole of תחנון in מנחה of a plain weekday, under a title of its own, and the קדיש after it; also where אבינו מלכנו is said. */
+    @Test fun tachanunInMinchaOfAWeekday() {
+        fun part(n: String, d: LocalDate): List<String> {
+            val r = services.render(n, "mincha", flags(n, d))!!
+            val title = if (n == Rites.BALADI) "תחנונים" else "תחנון"
+            val k = r.sections.indexOfFirst { Text.plain(it) == title }
+            assertTrue("$n $d", k >= 0)
+            val end = (k + 1 until r.nav.size).first { Text.plain(r.sections[it]) !in listOf("נפילת אפים", "אבינו מלכנו", "קדיש תתקבל") }
+            return r.words().subList(r.nav[k], r.nav[end])
+        }
+        // a Sunday to a Thursday, a fast day and one of עשרת ימי תשובה
+        val days = (10..14).map { LocalDate.of(2027, 1, it) } + LocalDate.of(2026, 12, 20) + LocalDate.of(2026, 9, 15)
+        for (d in days) {
+            for (n in listOf("ashkenaz", "sfard")) part(n, d).joinToString("\n").let { s ->
+                for (x in listOf("ויאמר דוד אל גד", "רחום וחנון חטאתי", "אל באפך תוכיחני", "שומר ישראל שמר", "ואנחנו לא נדע", "יתגדל ויתקדש", "תתקבל צלותהון")) assertTrue("$n $d $x", x in s) }
+            part("edot_mizrach", d).joinToString("\n").let { s ->
+                for (x in listOf("אשמנו בגדנו", "אל ארך אפים", "רחום וחנון חטאנו", "לדוד אליך יהוה נפשי", "ואנחנו לא נדע", "יתגדל ויתקדש")) assertTrue("$d $x", x in s) }
+            part(Rites.BALADI, d).joinToString("\n").let { s ->
+                for (x in listOf("לפניך אני כורע", "ואנחנו לא נדע", "יתגדל ויתקדש", "תתקבל צלותכון")) assertTrue("$d $x", x in s) }
+        }
+        // in אשכנז it is after אבינו מלכנו, as in שחרית
+        val fast = services.render("ashkenaz", "mincha", flags("ashkenaz", LocalDate.of(2026, 12, 20)))!!
+        val names = fast.sections.map { Text.plain(it) }
+        assertEquals(names.indexOf("אבינו מלכנו") + 1, names.indexOf("תחנון"))
+        assertTrue(fast.words().subList(fast.nav[names.indexOf("אבינו מלכנו")], fast.nav[names.indexOf("תחנון")]).none { it.startsWith("נפילת") })
+    }
+
     /** As the user wrote them; the chapter is small, under the name. */
     @Test fun theTitlesOfKabbalatShabbat() {
         val r = services.renderSegs(lib.segs("extras/kabbalat_shabbat/ashkenaz")!!, flags("ashkenaz", LocalDate.of(2026, 12, 26)), null)
