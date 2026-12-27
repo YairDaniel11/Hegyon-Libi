@@ -35,7 +35,7 @@ look() { shot "$1"; $A shell uiautomator dump /data/local/tmp/u.xml >/dev/null 2
   python3 -W ignore tools/device/look.py "$2" "$OUT/u.xml" "$OUT/$1.png" "$3"; }
 # tap a view by its text or description, found with uiautomator
 tapby() { $A shell uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1
-  local b; b=$($A shell cat /data/local/tmp/u.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | grep -o 'bounds="[^"]*"' | head -1 | tr -dc '0-9,[]' | tr '[],' '   ')
+  local b; b=$($A shell cat /data/local/tmp/u.xml | tr '>' '\n' | grep -E "(text|content-desc)=[\"']$1[\"']" | grep -o 'bounds="[^"]*"' | head -1 | tr -dc '0-9,[]' | tr '[],' '   ')
   set -- $b; [ $# -ge 4 ] && { $A shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); echo "  tapped $*"; } || echo "  not found"; sleep 3; }
 # settings and three prayers of the user, put in as root
 # starts the app with exactly these settings, given as name=value (a number, true/false, or words)
@@ -306,16 +306,16 @@ news2() {
 }
 # ---- נוסח הגר"א ----
 # reads a whole prayer on the screen: "date key" and the words that have to be there and that may not
-reads() { local i a="" b; $A shell date -s $1 >/dev/null; setp nusach=${RITE:-hagra} style=clean mode=light fontSize=12 teamim=none; $A logcat -c; key $2 5; rm -rf "$OUT/w"; mkdir -p "$OUT/w"
+reads() { local i a="" b; $A shell date -s $1 >/dev/null; setp nusach=${RITE:-hagra} style=clean mode=light fontSize=12 teamim=none divineName=source; $A logcat -c; key $2 5; rm -rf "$OUT/w"; mkdir -p "$OUT/w"
   for i in $(seq 100 190); do $A shell uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; $A shell cat /data/local/tmp/u.xml | tr -d '\r' > "$OUT/w/$i.xml"; b=$(md5sum < "$OUT/w/$i.xml"); [ "$a" = "$b" ] && { rm "$OUT/w/$i.xml"; break; }; a=$b; $A shell input keyevent 15; sleep 0.4; done
   echo "  ${RITE:-hagra} $1, key $2: $($A logcat -d | tr -d '\r' | grep "\[hegyon\] opened" | tail -1 | sed 's/^.*\[hegyon\] //')"; python3 -W ignore tools/device/words.py "$OUT/w" "$3" "$4"; }
 hagra() {
   real
-  step "נוסח הגר\"א: chosen in the settings with the keys, after אשכנז"; $A shell date -s 20261223.090000 >/dev/null
-  setp nusach=ashkenaz style=clean mode=light; item page:settings 3; find "נוסח"; texts; see 96-choose; key 20 1; key 23 2; value nusach; texts | grep -A1 "נוסח" | head -3; see 96-chosen
+  step "נוסח הגר\"א: chosen in the settings, after אשכנז"; $A shell date -s 20261223.090000 >/dev/null
+  setp nusach=ashkenaz style=clean mode=light; item page:settings 3; find "נוסח"; texts; see 96-choose; tapby "הגר.א"; value nusach; texts | grep -A1 "נוסח" | head -3; see 96-chosen
   step "its prayers on the user's screen"; local k d
   for k in 8 9 10; do setp nusach=hagra style=clean mode=light; key $k 5; texts | head -4; see "97-hagra-$k"; done
-  setp nusach=hagra style=clean mode=light; key 8 5; key 12 3; for k in 1 2 3 4 5 6 7 8 9; do texts | grep "[0-9]\. "; for d in 1 2 3 4 5; do key 20 0; done; sleep 1; done | sed 's/^[ *]*//' | awk '!x[$0]++' | tr '\n' '|'; echo; see 97-sections; key 4 1
+  setp nusach=hagra style=clean mode=light; key 8 5; key 12 3; for k in 1 2 3 4 5 6 7 8 9; do texts | grep "[0-9][.] "; for d in 1 2 3 4 5; do key 20 0; done; sleep 1; done | sed 's/^[ *]*//' | awk '!x[$0]++' | tr '\n' '|'; echo; see 97-sections; key 4 1
   for d in "על מצות תפלין" "שחרית"; do item "sec:$d" 4; texts | head -5; done; item page:look 3; see 97-look
   step "no קבלת שבת: on the home page, among its rows, and by its name"
   $A shell date -s 20261225.160000 >/dev/null; for k in ashkenaz hagra; do setp nusach=$k; echo "  $k, home: $(texts | grep -c 'קבלת שבת')"; [ $k = hagra ] && see 98-friday; item page:rows 3; for d in 1 2 3; do texts; key 20 0; key 20 0; key 20 1; done > "$OUT/w.txt"; echo "  rows: $(grep -c 'קבלת שבת' "$OUT/w.txt")"; item page:more 3; echo "  today: $(texts | grep -c 'קבלת שבת')"; item x:kabbalat_shabbat 3; texts | head -3; done
@@ -325,7 +325,7 @@ hagra() {
   reads 20261223.090000 8 "$all|$am|להתעטף בציצית|רק אם סח ביניהן|והפשיט את העלה|המקדש שמו|יאבדו וכל אויביך|היום יום|משיב הרוח ומוריד הגשם|רחום וחנון חטאתי" "$none|לשם יחוד|יגדל אלהים|אביי הוה|דליתני|תאבד|ויאמר דוד אל גד|שומר ישראל שמר|קוה אל יהוה חזק|והקהל שומע ועונה|מוריד הטל"
   see 99-end; reads 20261223.130000 9 "$all|אומר לבדו עד|ושבחיך|יאבדו וכל אויביך|רחום וחנון חטאתי" "$none|תאבד|ויאמר דוד אל גד|שומר ישראל שמר"
   reads 20261223.200000 10 "$all|יאבדו וכל אויביך" "$none|תאבד|ברוך יהוה לעולם אמן ואמן|ספירת העומר"
-  reads 20261228.090000 8 "$all|$am|תחנונים לשני וחמישי|אל ארך אפים ורב חסד" "$none|נוסח פולין|תבוא לפניך תפלתנו|שוב מחרון אפך"
+  reads 20261228.090000 8 "$all|$am|תחנונים לשני וחמישי|אל ארך אפים ורב חסד" "$none|נוסח פולין|תבוא לפניך תפלתנו|יהוה אלהי ישראל שוב מחרון|שומר ישראל שמר"
   reads 20261220.090000 8 "$all|$am|שוב מחרון אפך|שומר ישראל שמר" "$none|ויאמר דוד אל גד"
   reads 20270208.090000 8 "$all|$am|היו תשועת|והקהל שומע ועונה|ברכי נפשי" "$none|יהיו ותשועת|היום יום|חטאתי לפניך"
   reads 20261208.090000 8 "$all|$am|דליתני|בימי מתתיהו" "$none|היום יום|והקהל שומע ועונה"
@@ -337,7 +337,7 @@ hagra() {
   reads 20270619.140000 9 "$all|ברכי נפשי|משיב הרוח ומוריד הטל" "$none"
   reads 20270109.090000 8 "$all|$am|ברכי נפשי" "$none|היום יום שבת|אנעים זמירות"
   reads 20270504.210000 10 "$all|וצונו על ספירת|שלשה עשר יום|שיבנה בית המקדש|ומוריד הטל" "$none|אנא בכח|הרחמן הוא יחזיר|הספירה של הלילה|מוריד הגשם"
-  reads 20270428.090000 8 "$all|$am|והקהל שומע ועונה" "$none|לשם יחוד|לא תאבד"
+  reads 20270428.090000 8 "וכל החיים|$am|והקהל שומע ועונה" "$none|לשם יחוד|לא תאבד"
   RITE=ashkenaz reads 20261223.090000 8 "ומושב יקרו|תאבד|לשם יחוד|ויאמר דוד אל גד" "רק אם סח ביניהן|והפשיט את העלה|אומר לבדו עד"
   usual
 }
