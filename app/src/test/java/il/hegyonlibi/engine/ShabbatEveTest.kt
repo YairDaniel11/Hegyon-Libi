@@ -133,6 +133,27 @@ class ShabbatEveTest {
         assertTrue(fast.words().subList(fast.nav[names.indexOf("אבינו מלכנו")], fast.nav[names.indexOf("תחנון")]).none { it.startsWith("נפילת") })
     }
 
+    /** No title is alone: every one has words, an instruction, a note or another title under it. On a day with no תחנון there is no title of it. */
+    @Test fun noTitleIsAlone() {
+        for (n in rites) for (minyan in listOf(true, false)) for (svc in listOf("shacharit", "mincha", "maariv")) {
+            // titles of a whole part, that have others in it
+            var d = LocalDate.of(2026, 9, 12)
+            repeat(400) {
+                val f = flags(n, d, minyan)
+                val r = services.render(n, svc, f)
+                if (r != null) {
+                    val names = r.sections.map { Text.plain(it) }
+                    for (k in names.indices) if (r.nav.getOrNull(k + 1) == r.nav[k] + 1) assertTrue("$n $svc $d ${names[k]}", names[k] in PARTS)
+                    if (svc == "mincha" && services.route(svc, f) == "weekday")
+                        assertEquals("$n $d", !f.has("skip_tachanun_mincha"), names.any { it.startsWith("תחנון") || it == "תחנונים" })
+                }
+                d = d.plusDays(1)
+            }
+        }
+    }
+    private val PARTS = setOf("השלמת שחרית", "קרבנות", "תחנונים", "תחנון לשני וחמישי", "קינות לליל תשעה באב", "קריאת שמע וברכותיה", "תוספת בליל ראש חודש", "סדר הושענות",
+        "סדר השכמת הבוקר", "תפילת שחרית לימי החול", "השכמת הבוקר", "זמירות", "סדר היום", "סדר התיקון", "שיר של יום")
+
     /** As the user wrote them; the chapter is small, under the name. */
     @Test fun theTitlesOfKabbalatShabbat() {
         val r = services.renderSegs(lib.segs("extras/kabbalat_shabbat/ashkenaz")!!, flags("ashkenaz", LocalDate.of(2026, 12, 26)), null)

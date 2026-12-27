@@ -214,6 +214,18 @@ news() {
   step "the menu of a touch screen"; setp nusach=sfard prayerMenu=menu; key 10 4; key 82 2; texts; see 62-menu; key 4 1
   step "straight into the prayer of now"; setp nusach=sfard openNow=true; $A shell am force-stop il.hegyonlibi; launch 6; texts | head -4; key 4 2; echo "  back:"; texts | head -5; key 3 2; launch 5; echo "  again from the launcher:"; texts | head -3; item page:zmanim 3; echo "  a widget:"; texts | head -2
 }
+# תחנון of מנחה on the screen: is there such a title in the list of sections, and what is under it.
+# "date rite [setting=value]" for each
+tachanun() { local x d n; for x in "$@"; do set -- $x; d=$1; n=$2; shift 2; $A shell date -s $d.130000 >/dev/null; setp nusach=$n "$@"; key 9 5; key 12 3
+  for i in 1 2 3 4 5 6 7; do texts; for j in 1 2 3; do key 20 0; done; sleep 1; done > "$OUT/w.txt"
+  echo "  $d $n $*: sections: $(grep "[0-9]\\. " "$OUT/w.txt" | sed 's/^[ *]*//' | awk '!x[$0]++' | tail -6 | tr '\n' ' ')"
+  grep -q "[0-9]\\. תחנו" "$OUT/w.txt" || { echo "    no title of תחנון"; key 4 1; continue; }
+  for i in $(seq 1 22); do key 19 0; done; find "[0-9]*. תחנו[^ ]*" >/dev/null; [ -n "$SEE" ] && see "$SEE-$n"
+  for i in $(seq 1 13); do texts; key 15 1; done | sed 's/^[ *]*//' | awk '/^תחנו/{p=1} p && !x[$0]++' | awk '/^עלינו לשבח|^מזמורי תהלים|^למנצח$/{exit} 1' | cut -c1-48 | head -16 | sed 's/^/      /'; done; }
+# the drafts as they were given: 1.3, and 1.4 of before (then this one again)
+drafts() { local f; $A root >/dev/null 2>&1; sleep 3; $A wait-for-device; for f in old.apk before/draft.apk "$APK"; do [ -f $f ] || continue
+  step "תחנון in מנחה, in $f"; $A uninstall il.hegyonlibi >/dev/null; $A install $f | tail -1; ver; $A shell am start -n il.hegyonlibi/.MainActivity >/dev/null; sleep 9
+  SEE=80-$(basename $f .apk) tachanun "20270113 ashkenaz" "20270113 sfard" "20270113 edot_mizrach" "20270113 teiman_baladi" "20261225 ashkenaz" "20270308 ashkenaz" "20261220 ashkenaz"; done; }
 news3() {
   real; kbd; local now
   step "the rows of the home page"; setp homeOrder=page:zmanim,page:tehillim,shacharit homeHidden=x:asher_yatzar,page:calendar; texts; item page:rows 3; texts | head -24; see 63-rows; find "לוח שנה"; tapby "הצגה"; value homeHidden; find "זמני היום"; tapby "שינוי המקום"; find "אחרי: תהילים"; value homeOrder; see 63-rows-2
@@ -233,10 +245,10 @@ news3() {
   $A shell date -s 20261226.190000 >/dev/null; for n in ashkenaz sfard edot_mizrach; do setp nusach=$n; key 10 4; key 10 2; key 13 2; [ $n = edot_mizrach ] || key 13 2
     for i in 1 2 3 4 5 6; do texts; key 15 1; done | awk '!x[$0]++' > "$OUT/w.txt"; echo "  $n:"; head -3 "$OUT/w.txt"; grep -n "האש\|לאור הנר" "$OUT/w.txt"; done
   $A shell date -s 20270208.080000 >/dev/null; for n in ashkenaz sfard edot_mizrach; do setp nusach=$n; key 8 5; key 12 2; echo "  $n:"; find "[0-9]*. .*מוסף.*"; for i in $(seq 1 34); do texts >/dev/null; f=$(plain "$OUT/u.xml" "ולכפרת פשע"); [ -n "$f" ] && break; key 15 0; done; echo "  page $i: $f"; see 79-musaf-$n; done
-  step "תחנון in מנחה of a plain weekday, in the four rites; and after אבינו מלכנו on a fast day"
-  for x in 20270113:ashkenaz 20270113:sfard 20270113:edot_mizrach 20270113:teiman_baladi 20261220:ashkenaz; do $A shell date -s ${x%:*}.130000 >/dev/null; n=${x#*:}; echo "  $x:"; setp nusach=$n; key 9 5; key 12 3
-    for i in 1 2 3 4 5; do texts; for j in 1 2 3 4; do key 20 0; done; sleep 1; done > "$OUT/w.txt"; grep "[0-9]\\. " "$OUT/w.txt" | sed 's/\* //' | awk '!x[$0]++' | tail -7 | tr '\n' '|'; echo
-    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do key 19 0; done; find "[0-9]*. תחנו.*"; see 80-$n; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do texts; key 15 1; done | awk '!x[$0]++' | cut -c1-60 | awk '/עלינו לשבח|מזמורי תהלים/{exit} 1' | tail -24; done
+  step "תחנון in מנחה: a plain weekday, Friday, the eve of ראש חודש and a fast day, in the four rites; without a minyan"; SEE=80
+  tachanun "20270113 ashkenaz" "20270113 sfard" "20270113 edot_mizrach" "20270113 teiman_baladi" "20270113 ashkenaz withMinyan=false"; SEE=""
+  tachanun "20261225 ashkenaz" "20261225 sfard" "20261225 edot_mizrach" "20261225 teiman_baladi" "20270308 ashkenaz" "20270308 sfard" "20270308 edot_mizrach" "20270308 teiman_baladi"
+  tachanun "20261220 ashkenaz" "20261220 sfard" "20261220 edot_mizrach" "20261220 teiman_baladi"
   step "what belongs to today is first in its page"
   for d in 20271228.160000 20270322.170000 20270811.180000 20261226.150000 20261220.100000 20261229.100000; do $A shell date -s $d >/dev/null; setp nusach=ashkenaz; item page:more 3; echo "  $d:"; texts | head -6; done
   $A shell date -s 20271228.160000 >/dev/null; setp nusach=ashkenaz; item page:more 3; see 64-today; key 23 4; texts | head -3; item page:look 3; find "גופן התפילה"; sleep 1; see 65-fonts; for i in 1 2 3 4 5 6 7 8; do key 20 0; done; sleep 1; see 65-fonts-2; key 4 1
@@ -268,7 +280,7 @@ news2() {
   usual
 }
 case "${SMOKE:-full}" in news*)
-  case $SMOKE in news1) news;; news2) news2;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
+  case $SMOKE in news1) news; drafts;; news2) news2;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
 esac
 if [ "${SMOKE:-full}" = short ]; then
   bars

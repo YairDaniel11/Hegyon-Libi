@@ -185,6 +185,15 @@ class Services(private val lib: Library) {
             if (drop[i] || segs[i].kind != 'i') continue
             if (drop[i + 1] && (types[i] and CHAZAN != 0)) drop[i] = true
         }
+        // what the חזן and the congregation say is left out with no note: its title does not stay alone
+        var i = 0
+        while (i < n) {
+            if (segs[i].kind != 'h') { i++; continue }
+            var end = i + 1
+            while (end < n && segs[end].kind != 'h') end++
+            if (!drop[i] && end > i + 1 && (i + 1 until end).all { drop[it] && note[it] == null }) drop[i] = true
+            i = end
+        }
         return MinyanPlan(drop, note).also { plans[segs] = it }
     }
 

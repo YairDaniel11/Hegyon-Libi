@@ -39,6 +39,16 @@ const FIXES = { 'js/calendar.js': [
   ["if (leapMonths.indexOf(c.month) >= 0) f.add(DF.leapKeferatPashay);",
     "if (c.month === M.TISHREI ? c.day === 30 : leapMonths.indexOf(c.month) >= 0 && !(c.month === M.NISAN && c.day === 30)) f.add(DF.leapKeferatPashay);"],
 ], 'js/services.js': [
+  // Without a minyan, a title whose words were all left out, and with no note in their place, is left out too.
+  ["    var plan = { drop: drop, note: note };",
+    `    for (i = 0; i < segs.length;) {
+      if (segs[i].kind !== 'header') { i++; continue; }
+      var end = i + 1, all = true;
+      for (; end < segs.length && segs[end].kind !== 'header'; end++) if (!drop[end] || note[end] != null) all = false;
+      if (!drop[i] && end > i + 1 && all) drop[i] = true;
+      i = end;
+    }
+    var plan = { drop: drop, note: note };`],
   // בורא מאורי האש was left out of הבדלה, and shown on the night of any תשעה באב. When that is מוצאי שבת
   // it is before איכה, once: not again after the קינות, and not in הבדלה.
   ["case 'tishaaBeav': case 'tishaaBeavFire': case 'fire': return has('tisha_beav');",
