@@ -228,8 +228,8 @@ same() { shot "$2"; python3 -c "
 import sys
 from PIL import Image,ImageChops
 a,b=[Image.open(x).convert('L').crop((0,20,240,320)) for x in sys.argv[1:3]]
-d=ImageChops.difference(a,b).point(lambda v:255 if v>60 else 0); n=sum(1 for v in d.getdata() if v)
-print('    the same place' if n<250 else '    ANOTHER PLACE, %d points differ'%n)" "$OUT/$1.png" "$OUT/$2.png"; }
+d=ImageChops.difference(a,b).point(lambda v:255 if v>60 else 0); n=sum(1 for v in d.tobytes() if v)
+print('    the same place' if n<250 else '    ANOTHER PLACE, %d points differ, in %s'%(n,d.getbbox()))" "$OUT/$1.png" "$OUT/$2.png"; }
 away() { $A shell input keyevent 3; sleep 2; case $1 in touch) $A shell input tap 120 100; sleep 1; $A shell input keyevent 4; sleep 1;; kill) $A shell am kill il.hegyonlibi; sleep 2; echo "    alive: $(alive)";; stop) $A shell am force-stop il.hegyonlibi; sleep 2; echo "    alive: $(alive)";; esac; launch 6; }
 news4() {
   real; kbd; $A shell date -s 20270113.080000 >/dev/null
@@ -241,7 +241,7 @@ news4() {
   step "back from the home screen: the same line"
   local w; for v in "" "justify=true fontSize=30" "fullScreen=true" "hideBar=true" "fullScreen=true fullScreenClock=true" "teamim=none lineSpacing=15"; do for w in home touch kill stop; do
     setp style=clean mode=light $v; key 8 4; key 15 1; key 15 1; key 15 1; key 20 1; key 20 1; sleep 1; echo "  $v, $w:"; keepshot a; $A logcat -c; away $w; same a b; [ "$v$w" = home -o "$v$w" = stop ] && see "95-back-$w"
-    $A logcat -d | tr -d '\r' | grep -o "\[hegyon\] \(back to\|opens again\).*" | sed 's/^/    /' | head -2; done; done
+    $A logcat -d | tr -d '\r' | grep -o "\[hegyon\] \(back to\|opens again\|top bar\).*" | sed 's/^/    /' | head -4; done; done
   echo "  after a change of the letters with the key, and in the middle of the automatic scrolling:"; setp style=clean mode=light; key 8 4; key 15 1; key 15 1; key 18 1; key 18 1; sleep 3; keepshot a; away touch; same a b; key 7 4; key 3 2; launch 5; keepshot a; sleep 3; same a b; key 7 1
   echo "  not on the next day, and not when the prayer was left before:"; setp style=clean mode=light; key 8 4; key 15 1; key 3 2; $A shell am force-stop il.hegyonlibi; $A shell date -s 20270114.080000 >/dev/null; launch 6; texts | head -2; $A shell date -s 20270113.080000 >/dev/null; setp; key 8 4; key 15 1; key 4 2; key 3 2; $A shell am force-stop il.hegyonlibi; launch 6; texts | head -2
   step "יחיד אומר: only without a minyan"

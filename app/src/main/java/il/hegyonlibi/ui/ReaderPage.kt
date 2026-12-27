@@ -306,6 +306,8 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         val top = list.getChildAt(0)?.top ?: return
         val (f, t) = seen
         seen = first to top
+        // on the way back from another app the list may pass through the beginning: the bar stays as it was
+        if (left != null) return
         if (first == 0 && top >= list.paddingTop - ui.dp(4)) { bar(true); return }
         if (android.os.SystemClock.uptimeMillis() < still) return
         if (first > f || (first == f && top < t)) bar(false) else if (first < f || top > t) bar(true)
