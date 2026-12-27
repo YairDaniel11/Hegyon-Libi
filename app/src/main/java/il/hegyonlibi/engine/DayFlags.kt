@@ -14,12 +14,15 @@ data class Profile(
 )
 
 /** The halachic flags of one day (rosh_chodesh, skip_tachanun, …), as the Siduron calendar gives them. */
-class DayFlags(val date: LocalDate, val flags: Set<String>, val omerDay: Int, private val yomTovThisWeek: Boolean = false) {
-    fun has(f: String) = f in flags || f == YOM_TOV_THIS_WEEK && yomTovThisWeek
+class DayFlags(val date: LocalDate, val flags: Set<String>, val omerDay: Int, private val yomTovThisWeek: Boolean = false,
+               private val winterShabbat: Boolean = false) {
+    fun has(f: String) = f in flags || f == YOM_TOV_THIS_WEEK && yomTovThisWeek || f == WINTER_SHABBAT && winterShabbat
 
     companion object {
         /** On מוצאי שבת: a יום טוב, ראש השנה or יום כיפור begins on this night or later, up to Friday. Not a flag of the calendar. */
         const val YOM_TOV_THIS_WEEK = "yom_tov_this_week"
+        /** A שבת from שבת בראשית to שבת הגדול. Not a flag of the calendar. */
+        const val WINTER_SHABBAT = "winter_shabbat"
     }
 }
 
@@ -77,7 +80,19 @@ class FlagTable(input: InputStream) {
         if (p.withMinyan) f.add("with_minyan")
         // the night of מוצאי שבת is of the Sunday: that day and the five after it
         val yomTov = "motzaei_shabbat" in f && (i..minOf(i + 5, days - 1)).any { isYomTov(sets[base[il][it].toInt() and 0xFFFF]) }
-        return DayFlags(date, f, omer[i].toInt(), yomTov)
+        return DayFlags(date, f, omer[i].toInt(), yomTov, "shabbat" in f && winter(i, il))
+    }
+
+    /** After שמיני עצרת and before פסח: the festival that comes next is פסח, or at the end of the table the last one was not. */
+    private fun winter(day: Int, il: Int): Boolean {
+        fun set(i: Int) = sets[base[il][i].toInt() and 0xFFFF]
+        fun any(i: Int, x: String) = x in set(i) || x == "pesach" && "chol_hamoed_pesach" in set(i)
+        if (any(day, "pesach")) return false
+        for (i in day until days) {
+            if (any(i, "shemini_atzeret")) return false
+            if (any(i, "pesach")) return true
+        }
+        return (day downTo 0).firstOrNull { any(it, "pesach") || any(it, "shemini_atzeret") }?.let { any(it, "shemini_atzeret") } ?: false
     }
 
     private fun isYomTov(day: Array<String>) = day.any { it in YOM_TOV } && day.none { it.startsWith("chol_hamoed") }

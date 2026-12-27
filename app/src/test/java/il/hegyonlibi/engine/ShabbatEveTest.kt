@@ -17,7 +17,7 @@ class ShabbatEveTest {
     private val lib = Library(src, keep = 40)
     private val services = Services(lib)
     private val table by lazy { FlagTable(File(data, "flags.bin").inputStream()) }
-    private val rites = listOf("ashkenaz", "sfard", "edot_mizrach", Rites.BALADI)
+    private val rites = listOf("ashkenaz", Rites.HAGRA, "sfard", "edot_mizrach", Rites.BALADI)
     private val friday = LocalDate.of(2026, 12, 25)
 
     @Before fun texts() = assumeTrue("run tools/data/build.js first", data.exists())
@@ -36,7 +36,7 @@ class ShabbatEveTest {
             assertTrue(n, shown(n, "mincha", friday.minusDays(1), minyan).any { tachanun.containsMatchIn(it) })
             assertTrue(n, shown(n, "shacharit", friday, minyan).any { tachanun.containsMatchIn(it) })
         }
-        for (n in listOf("ashkenaz", "sfard")) assertTrue(n, shown(n, "mincha", friday).any { it.startsWith("תתקבל צלותהון") })
+        for (n in listOf("ashkenaz", Rites.HAGRA, "sfard")) assertTrue(n, shown(n, "mincha", friday).any { it.startsWith("תתקבל צלותהון") })
     }
 
     @Test fun everyFriday() {
@@ -67,7 +67,7 @@ class ShabbatEveTest {
 
     /** The very end of ערבית of מוצאי שבת, after הבדלה and what is said in some days; not on another night. */
     @Test fun vayitenLechaIsLast() {
-        for (n in listOf("ashkenaz", "sfard")) {
+        for (n in listOf("ashkenaz", Rites.HAGRA, "sfard")) {
             for (sunday in listOf(LocalDate.of(2026, 12, 27), LocalDate.of(2027, 5, 2), LocalDate.of(2027, 9, 12))) {
                 val r = services.render(n, "maariv", flags(n, sunday))!!
                 assertEquals("$n $sunday", "ויתן לך", Text.plain(r.sections.last()))
@@ -156,7 +156,7 @@ class ShabbatEveTest {
 
     /** אל מלך נאמן is only for one who prays alone; שמע itself is always there. */
     @Test fun oneWhoPraysAlone() {
-        for (n in listOf("ashkenaz", "sfard")) for (svc in listOf("shacharit", "maariv")) for (d in listOf(LocalDate.of(2027, 1, 13), LocalDate.of(2027, 1, 16), LocalDate.of(2027, 4, 22))) {
+        for (n in listOf("ashkenaz", Rites.HAGRA, "sfard")) for (svc in listOf("shacharit", "maariv")) for (d in listOf(LocalDate.of(2027, 1, 13), LocalDate.of(2027, 1, 16), LocalDate.of(2027, 4, 22))) {
             fun faithful(minyan: Boolean) = shown(n, svc, d, minyan).count { Regex("^(יחיד אומר )?אל מלך נאמן$").matches(it) }
             assertEquals("$n $svc $d", 0, faithful(true)); assertEquals("$n $svc $d", 1, faithful(false))
             for (minyan in listOf(true, false)) {
@@ -192,13 +192,14 @@ class ShabbatEveTest {
         assertFalse(s.any { it.startsWith("לכה דודי") || it.startsWith("ידיד נפש") || it.startsWith("תהילים צה") })
         for (x in listOf("המעריב ערבים", "שמע", "ושמרו", "ויכולו", "עלינו לשבח")) assertTrue(x, s.any { it.startsWith(x) })
         // the other rites are as they were
-        for (n in rites - "ashkenaz") assertTrue(n, shown(n, "maariv", night).any { "לכה דודי" in it })
+        for (n in rites - "ashkenaz" - Rites.HAGRA) assertTrue(n, shown(n, "maariv", night).any { "לכה דודי" in it })
     }
 
     @Test fun thePageOfKabbalatShabbat() {
         val f = flags("ashkenaz", LocalDate.of(2026, 12, 26))
         val stanzas = listOf("שמור וזכור", "לקראת שבת", "מקדש מלך", "התנערי", "התעוררי", "ולא תכלמי", "והיו למשסה", "ימין ושמאל", "אי בשלום")
-        for (n in rites) {
+        assertEquals("not in this rite", null, lib.segs("extras/kabbalat_shabbat/${Rites.HAGRA}"))
+        for (n in rites - Rites.HAGRA) {
             val s = services.renderSegs(lib.segs("extras/kabbalat_shabbat/$n")!!, f, null).words().joinToString(" \n")
             var at = 0
             for (x in stanzas) { at = s.indexOf(x, at); assertTrue("$n: $x", at >= 0) }

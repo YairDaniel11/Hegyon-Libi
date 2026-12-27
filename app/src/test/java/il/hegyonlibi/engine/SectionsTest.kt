@@ -40,7 +40,7 @@ class SectionsTest {
         val ids = File("build/siddur/data/extras.txt").readLines().map { it.substringBefore('\t') }.filter { it.isNotEmpty() }
         val added = java.util.TreeMap<String, Int>()
         fun one(where: String, r: Rendered?) { if (check(where, r)?.start != null) added.merge(where, 1, Int::plus) }
-        for (n in listOf("ashkenaz", "sfard", "edot_mizrach", Rites.BALADI)) {
+        for (n in listOf("ashkenaz", Rites.HAGRA, "sfard", "edot_mizrach", Rites.BALADI)) {
             var d = LocalDate.of(2026, 12, 20)
             for (k in 0 until 385) {
                 val f = table.flagsFor(d, Profile(n, false, true, k % 5 != 0, "fourteenth"))!!
@@ -54,7 +54,7 @@ class SectionsTest {
     }
 
     @Test fun arvitOfAWeekday() {
-        for (n in listOf("ashkenaz", "sfard", "edot_mizrach")) {
+        for (n in listOf("ashkenaz", Rites.HAGRA, "sfard", "edot_mizrach")) {
             val f = table.flagsFor(LocalDate.of(2026, 12, 23), Profile(n, false, true, true, "fourteenth"))!!
             val r = Sections.withStart(Services(lib).render(n, "maariv", f)!!)
             assertEquals(Sections.START, r.sections[0])
@@ -67,7 +67,7 @@ class SectionsTest {
     /** A prayer that opens at a section: ברכת המזון without the זימון, in the three nusachim, on every kind of day. */
     @Test fun opensAtASection() {
         val extras = Extras(src, lib)
-        for (n in listOf("ashkenaz", "sfard", "edot_mizrach")) for (day in listOf(LocalDate.of(2026, 12, 23), LocalDate.of(2026, 12, 26), LocalDate.of(2027, 1, 9))) {
+        for (n in listOf("ashkenaz", Rites.HAGRA, "sfard", "edot_mizrach")) for (day in listOf(LocalDate.of(2026, 12, 23), LocalDate.of(2026, 12, 26), LocalDate.of(2027, 1, 9))) {
             val f = table.flagsFor(day, Profile(n, false, true, true, "fourteenth"))!!
             val r = Sections.withStart(Passages.arrange(extras.render("birkat_hamazon", n, f)!!, false))
             val i = Sections.find(r.sections, "ברכת הזן", 0)

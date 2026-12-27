@@ -20,7 +20,7 @@ class SickTest {
     }
 
     @Test fun inEveryPrayerAndOnlyThere() {
-        for (n in listOf("ashkenaz", "sfard", "edot_mizrach")) for (svc in listOf("shacharit", "mincha", "maariv")) {
+        for (n in listOf("ashkenaz", Rites.HAGRA, "sfard", "edot_mizrach")) for (svc in listOf("shacharit", "mincha", "maariv")) {
             val without = shown(n, svc, emptyList()).map { it.text }
             val with = shown(n, svc, listOf("אברהם בן שרה")).map { it.text }
             val added = with.filter { "אברהם בן שרה" in it }

@@ -15,7 +15,7 @@ class PassagesTest {
     private val services = Services(lib).apply { teamim = Teamim.USUAL }
     private val extras = Extras(src, lib)
     private val table by lazy { FlagTable(File(data, "flags.bin").inputStream()) }
-    private val nusachim = listOf("ashkenaz", "sfard", "edot_mizrach", Rites.BALADI)
+    private val nusachim = listOf("ashkenaz", Rites.HAGRA, "sfard", "edot_mizrach", Rites.BALADI)
 
     /** Weekdays, שבת, fasts, ראש חודש, חנוכה, פורים, the festivals and the ten days. */
     private val days = listOf("2026-12-23", "2026-12-19", "2026-12-26", "2026-12-10", "2027-01-09", "2027-03-23", "2027-04-18", "2027-04-22", "2027-04-25",

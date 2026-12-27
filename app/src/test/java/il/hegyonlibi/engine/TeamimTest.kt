@@ -55,7 +55,7 @@ class TeamimTest {
             assertFalse("$start, usual places", Teamim.has(Teamim.show(g, Teamim.USUAL, lib)))
         }
         assertTrue("קריאת שמע", Teamim.has(Teamim.show(seg("והיה אם שמע"), Teamim.USUAL, lib)))
-        for (n in listOf("ashkenaz", "sfard", "edot_mizrach"))
+        for (n in listOf("ashkenaz", Rites.HAGRA, "sfard", "edot_mizrach"))
             assertTrue("תיקון חצות $n", lib.segs("extras/tikkun_chatzot/$n")!!.count { Teamim.has(Teamim.show(it, Teamim.USUAL, lib)) } >= 10)
         val edot = lib.segs("weekday/edot_mizrach/shacharit")!!
         assertTrue(edot.any { it.kind == 't' && Text.plain(it.text).startsWith("הללויה הללי נפשי") && Teamim.has(Teamim.show(it, Teamim.USUAL, lib)) })

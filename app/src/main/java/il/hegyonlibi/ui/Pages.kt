@@ -56,7 +56,7 @@ class TehillimPage(act: MainActivity) : ListPage(act, "תהילים") {
 class MorePage(act: MainActivity) : ListPage(act, "עוד תפילות וברכות") {
     override fun fill(c: LinearLayout) {
         val items = il.hegyonlibi.Siddur.extras.items
-        val today = Catalog.forToday(act.day()).mapNotNull { id -> items.firstOrNull { it.id == id } }
+        val today = Catalog.forToday(p.nusach, act.day()).mapNotNull { id -> items.firstOrNull { it.id == id } }
         if (today.isNotEmpty()) {
             c.addView(ui.header("שייך להיום"))
             today.forEach { e -> add(c, ui.row(e.title.substringBefore(" ("), null, null, "today:${e.id}") { act.open("x:${e.id}") }) }
@@ -140,7 +140,7 @@ class StartPage(act: MainActivity) : ListPage(act, "מאיפה נפתחת כל �
     override fun fill(c: LinearLayout) {
         c.addView(ui.note("כל תפילה נפתחת מההתחלה, אלא אם בחרת כאן קטע. ביום שהקטע לא נאמר, היא נפתחת מההתחלה. המקש 1 חוזר תמיד לתחילת התפילה."))
         val extras = il.hegyonlibi.Siddur.extras
-        val ids = il.hegyonlibi.Siddur.SERVICE_NAMES.keys + extras.items.filter { extras.nusachFor(it, p.nusach) in it.parted }.map { "x:" + it.id } +
+        val ids = il.hegyonlibi.Siddur.SERVICE_NAMES.keys + Catalog.extras(p.nusach).filter { extras.nusachFor(it, p.nusach) in it.parted }.map { "x:" + it.id } +
             Mine.all(act).filter { e -> Catalog.mineRendered(e.text).nav.any { it > 0 } }.map { "mine:" + it.id }
         for (id in ids) add(c, ui.row(Catalog.titleOf(act, id), null, p.startOf(id)?.first?.let { bare(it) } ?: "ההתחלה", "start:$id") { pick(id) })
     }
@@ -173,7 +173,7 @@ class HomeRowsPage(act: MainActivity) : ListPage(act, "סידור המסך הר�
         val order = HomeOrder.of(p.homeOrder)
         val hidden = HomeOrder.hidden(p.homeHidden)
         c.addView(ui.note("התפילה של עכשיו תמיד ראשונה. לחיצה על שורה מעבירה אותה למקום אחר או מסתירה אותה."))
-        for (id in order) add(c, ui.row(Catalog.titleOf(act, id), WHEN[id], if (id in hidden) "מוסתר" else null, "hr:$id") {
+        for (id in order.filter(::inRite)) add(c, ui.row(Catalog.titleOf(act, id), WHEN[id], if (id in hidden) "מוסתר" else null, "hr:$id") {
             val acts = ArrayList<Pair<String, () -> Unit>>()
             acts += "שינוי המקום" to { move(order, id) }
             if (id != HomeOrder.ALWAYS) acts += (if (id in hidden) "הצגה" else "הסתרה") to { p.homeHidden = (if (id in hidden) hidden - id else hidden + id).joinToString(",") }
@@ -183,14 +183,20 @@ class HomeRowsPage(act: MainActivity) : ListPage(act, "סידור המסך הר�
     }
 
     private fun move(order: List<String>, id: String) {
-        val others = order - id
+        // a row that the rite does not have keeps its place, and is not named
+        val others = (order - id).filter(::inRite)
         val places = listOf("ראשונה ברשימה") + others.map { "אחרי: ${Catalog.titleOf(act, it)}" }
-        ui.choose("איפה תופיע \"${Catalog.titleOf(act, id)}\"?", places, order.indexOf(id)) { to -> p.homeOrder = HomeOrder.move(order, id, to).joinToString(",") }
+        ui.choose("איפה תופיע \"${Catalog.titleOf(act, id)}\"?", places, order.filter(::inRite).indexOf(id)) { at ->
+            val to = if (at == 0) 0 else (order - id).indexOf(others[at - 1]) + 1
+            p.homeOrder = HomeOrder.move(order, id, to).joinToString(",")
+        }
     }
+
+    private fun inRite(id: String) = il.hegyonlibi.engine.Rites.has(p.nusach, id.removePrefix("x:"))
 
     private companion object {
         /** Rows that are not there every day. */
-        val WHEN = mapOf("x:kabbalat_shabbat" to "רק ביום שישי ובליל שבת", "omer" to "רק בימי הספירה", "slichot" to "רק בימי הסליחות, בנוסח אשכנז")
+        val WHEN = mapOf("x:kabbalat_shabbat" to "רק ביום שישי ובליל שבת", "omer" to "רק בימי הספירה", "slichot" to "רק בימי הסליחות, בנוסח אשכנז ובנוסח הגר\"א")
     }
 }
 

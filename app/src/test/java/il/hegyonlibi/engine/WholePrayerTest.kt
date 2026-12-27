@@ -19,7 +19,7 @@ class WholePrayerTest {
     private val lib = Library(src, keep = 40)
     private val services = Services(lib)
     private val table by lazy { FlagTable(File(data, "flags.bin").inputStream()) }
-    private val rites = listOf("ashkenaz", "sfard", "edot_mizrach", Rites.BALADI)
+    private val rites = listOf("ashkenaz", Rites.HAGRA, "sfard", "edot_mizrach", Rites.BALADI)
 
     @Before fun texts() = assumeTrue("run tools/data/build.js first", data.exists())
 
@@ -46,11 +46,13 @@ class WholePrayerTest {
     /** What the source has after אבינו מלכנו with no heading before it. */
     private val afterMincha = mapOf(
         "ashkenaz" to listOf("נפילת אפיים", "ויאמר דוד אל גד", "שומר ישראל, שמר", "קדיש תתקבל", "תתקבל צלותהון"),
+        Rites.HAGRA to listOf("נפילת אפיים", "רחום וחנון חטאתי לפניך", "ואנחנו לא נדע", "קדיש תתקבל", "תתקבל צלותהון"),
         "sfard" to listOf("שומר ישראל, שמר", "קדיש תתקבל", "תתקבל צלותהון"),
         "edot_mizrach" to emptyList(),
         Rites.BALADI to listOf("ואנחנו לא נדע"))
     private val afterShacharit = mapOf(
         "ashkenaz" to listOf("שומר ישראל, שמר"),
+        Rites.HAGRA to listOf("רחום וחנון חטאתי לפניך", "ואנחנו לא נדע", "חצי קדיש"),
         "sfard" to listOf("שומר ישראל, שמר", "חצי קדיש"),
         "edot_mizrach" to emptyList(),
         Rites.BALADI to listOf("ואנחנו לא נדע"))
@@ -69,7 +71,7 @@ class WholePrayerTest {
         val ten = LocalDate.of(2027, 10, 6)     // in עשרת ימי תשובה
         val gedalia = LocalDate.of(2027, 10, 4)
         for (n in rites) for (d in listOf(fast, ten, gedalia)) for (service in listOf("shacharit", "mincha")) {
-            val said = d != fast || n == "ashkenaz" || n == "sfard"
+            val said = d != fast || n != "edot_mizrach" && n != Rites.BALADI
             val s = shown(n, service, d)
             assertEquals("$n $service $d", if (said) 1 else 0, s.count(avinu(n)))
             check(n, service, d, (if (service == "mincha") afterMincha else afterShacharit).getValue(n))
@@ -112,7 +114,7 @@ class WholePrayerTest {
             // מוצאי שבת
             assertEquals(n, 1, shown(n, "maariv", sunday).count(holy))
         }
-        for (n in listOf("ashkenaz", "sfard")) {
+        for (n in listOf("ashkenaz", Rites.HAGRA, "sfard")) {
             assertEquals(1, shown(n, "maariv", sunday).count("ויהי נעם אדני"))
             // the ערבית of every night still ends its prayer with a קדיש
             for (d in listOf(sunday, tuesday)) assertTrue(shown(n, "maariv", d).count("קדיש תתקבל") > 0)
@@ -126,7 +128,7 @@ class WholePrayerTest {
         val purimSunday = LocalDate.of(2028, 3, 12)
         val av = LocalDate.of(2027, 8, 12)
         val avSunday = LocalDate.of(2029, 7, 22)
-        for (n in listOf("ashkenaz", "sfard", "edot_mizrach")) {
+        for (n in listOf("ashkenaz", Rites.HAGRA, "sfard", "edot_mizrach")) {
             for (d in listOf(purim, purimSunday)) {
                 assertTrue(flags(n, d).has("purim"))
                 assertEquals("$n $d", 1, shown(n, "maariv", d).count(holy))

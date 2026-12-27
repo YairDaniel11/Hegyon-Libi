@@ -3,12 +3,19 @@ package il.hegyonlibi.engine
 /**
  * The rites (נוסחים) of the app. [PARTIAL]: a rite whose source does not have every prayer. What it
  * lacks is said to be missing, and never shown in the words of another rite as if they were its own.
+ *
+ * [HAGRA] is אשכנז with changes (tools/data/hagra.js): what does not change in it is shown as in אשכנז,
+ * with no note, and what is not said in it at all ([has]) is not offered.
  */
 object Rites {
     const val BALADI = "teiman_baladi"
+    const val HAGRA = "hagra"
 
-    val NAMES = listOf("sfard" to "ספרד", "ashkenaz" to "אשכנז", "edot_mizrach" to "עדות המזרח", BALADI to "תימן (בלדי)")
+    val NAMES = listOf("sfard" to "ספרד", "ashkenaz" to "אשכנז", HAGRA to "הגר\"א", "edot_mizrach" to "עדות המזרח", BALADI to "תימן (בלדי)")
     val PARTIAL = setOf(BALADI)
+
+    /** Whether the extra prayer [extra] belongs in [nusach]. */
+    fun has(nusach: String, extra: String) = !(nusach == HAGRA && extra == "kabbalat_shabbat")
 
     fun name(nusach: String) = NAMES.firstOrNull { it.first == nusach }?.second ?: nusach
 

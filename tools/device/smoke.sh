@@ -304,8 +304,45 @@ news2() {
   $A shell date -s 20261229.130000 >/dev/null; setp nusach=ashkenaz teamim=none; key 9 4; key 10 2; key 9 1; key 9 1; key 9 1; for i in 1 2 3 4 5; do texts | grep "אפיים\|שומר ישראל\|תתקבל"; key 9 1; done | awk '!x[$0]++' | cut -c1-60; $A shell date -s "$now" >/dev/null
   usual
 }
-case "${SMOKE:-full}" in news*)
-  case $SMOKE in news1) news; drafts;; news2) news2;; news4) news4;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
+# ---- נוסח הגר"א ----
+# reads a whole prayer on the screen: "date key" and the words that have to be there and that may not
+reads() { local i a="" b; $A shell date -s $1 >/dev/null; setp nusach=${RITE:-hagra} style=clean mode=light fontSize=12 teamim=none; $A logcat -c; key $2 5; rm -rf "$OUT/w"; mkdir -p "$OUT/w"
+  for i in $(seq 100 190); do $A shell uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; $A shell cat /data/local/tmp/u.xml | tr -d '\r' > "$OUT/w/$i.xml"; b=$(md5sum < "$OUT/w/$i.xml"); [ "$a" = "$b" ] && { rm "$OUT/w/$i.xml"; break; }; a=$b; $A shell input keyevent 15; sleep 0.4; done
+  echo "  ${RITE:-hagra} $1, key $2: $($A logcat -d | tr -d '\r' | grep "\[hegyon\] opened" | tail -1 | sed 's/^.*\[hegyon\] //')"; python3 -W ignore tools/device/words.py "$OUT/w" "$3" "$4"; }
+hagra() {
+  real
+  step "נוסח הגר\"א: chosen in the settings with the keys, after אשכנז"; $A shell date -s 20261223.090000 >/dev/null
+  setp nusach=ashkenaz style=clean mode=light; item page:settings 3; find "נוסח"; texts; see 96-choose; key 20 1; key 23 2; value nusach; texts | grep -A1 "נוסח" | head -3; see 96-chosen
+  step "its prayers on the user's screen"; local k d
+  for k in 8 9 10; do setp nusach=hagra style=clean mode=light; key $k 5; texts | head -4; see "97-hagra-$k"; done
+  setp nusach=hagra style=clean mode=light; key 8 5; key 12 3; for k in 1 2 3 4 5 6 7 8 9; do texts | grep "[0-9]\. "; for d in 1 2 3 4 5; do key 20 0; done; sleep 1; done | sed 's/^[ *]*//' | awk '!x[$0]++' | tr '\n' '|'; echo; see 97-sections; key 4 1
+  for d in "על מצות תפלין" "שחרית"; do item "sec:$d" 4; texts | head -5; done; item page:look 3; see 97-look
+  step "no קבלת שבת: on the home page, among its rows, and by its name"
+  $A shell date -s 20261225.160000 >/dev/null; for k in ashkenaz hagra; do setp nusach=$k; echo "  $k, home: $(texts | grep -c 'קבלת שבת')"; [ $k = hagra ] && see 98-friday; item page:rows 3; for d in 1 2 3; do texts; key 20 0; key 20 0; key 20 1; done > "$OUT/w.txt"; echo "  rows: $(grep -c 'קבלת שבת' "$OUT/w.txt")"; item page:more 3; echo "  today: $(texts | grep -c 'קבלת שבת')"; item x:kabbalat_shabbat 3; texts | head -3; done
+  step "ספירת העומר and the other prayers"; $A shell date -s 20270504.210000 >/dev/null; setp nusach=hagra; item omer 4; texts; see 98-omer; for k in x:birkat_hamazon x:kiddush_levana x:tefilat_haderech; do item $k 4; texts | head -4; done
+  step "whole prayers, page by page"; $A shell wm size 480x800 >/dev/null; $A shell wm density 120 >/dev/null; sleep 6
+  local all="וכסא כבודו|וכל החיים" none="ומושב יקרו|אל תירא מפחד|ויתהלל שמה|גרסת הגר" am="אומר לבדו עד|ושבחיך|קהל כן יהי רצון"
+  reads 20261223.090000 8 "$all|$am|להתעטף בציצית|רק אם סח ביניהן|והפשיט את העלה|המקדש שמו|יאבדו וכל אויביך|היום יום|משיב הרוח ומוריד הגשם|רחום וחנון חטאתי" "$none|לשם יחוד|יגדל אלהים|אביי הוה|דליתני|תאבד|ויאמר דוד אל גד|שומר ישראל שמר|קוה אל יהוה חזק|והקהל שומע ועונה|מוריד הטל"
+  see 99-end; reads 20261223.130000 9 "$all|אומר לבדו עד|ושבחיך|יאבדו וכל אויביך|רחום וחנון חטאתי" "$none|תאבד|ויאמר דוד אל גד|שומר ישראל שמר"
+  reads 20261223.200000 10 "$all|יאבדו וכל אויביך" "$none|תאבד|ברוך יהוה לעולם אמן ואמן|ספירת העומר"
+  reads 20261228.090000 8 "$all|$am|תחנונים לשני וחמישי|אל ארך אפים ורב חסד" "$none|נוסח פולין|תבוא לפניך תפלתנו|שוב מחרון אפך"
+  reads 20261220.090000 8 "$all|$am|שוב מחרון אפך|שומר ישראל שמר" "$none|ויאמר דוד אל גד"
+  reads 20270208.090000 8 "$all|$am|היו תשועת|והקהל שומע ועונה|ברכי נפשי" "$none|יהיו ותשועת|היום יום|חטאתי לפניך"
+  reads 20261208.090000 8 "$all|$am|דליתני|בימי מתתיהו" "$none|היום יום|והקהל שומע ועונה"
+  reads 20270323.090000 8 "$all|$am|על אילת השחר|את גמולו על ראשו" "$none|היום יום|דליתני|נס ופלא"
+  reads 20270812.090000 8 "$all|ולבישת הנעליים" "$none|שעשה לי כל צרכי"
+  reads 20270115.200000 10 "$all|אומר לבדו והקהל שומע" "$none|לשבת ושמרו|לשלש רגלים|יגדל אלהים|ספירת העומר|לכה דודי"
+  reads 20270116.090000 8 "$all|$am|מאלף אלף אלפי|היום יום שבת|כשמברכים את חודש אב" "$none|לשם יחוד|יגדל אלהים|אנעים זמירות|אין כאלהינו|לשלוש רגלים ולשמיני|אייר סיון ואב"
+  reads 20270116.140000 9 "$all|אומר לבדו עד|ושבחיך" "$none|ברכי נפשי"
+  reads 20270619.140000 9 "$all|ברכי נפשי|משיב הרוח ומוריד הטל" "$none"
+  reads 20270109.090000 8 "$all|$am|ברכי נפשי" "$none|היום יום שבת|אנעים זמירות"
+  reads 20270504.210000 10 "$all|וצונו על ספירת|שלשה עשר יום|שיבנה בית המקדש|ומוריד הטל" "$none|אנא בכח|הרחמן הוא יחזיר|הספירה של הלילה|מוריד הגשם"
+  reads 20270428.090000 8 "$all|$am|והקהל שומע ועונה" "$none|לשם יחוד|לא תאבד"
+  RITE=ashkenaz reads 20261223.090000 8 "ומושב יקרו|תאבד|לשם יחוד|ויאמר דוד אל גד" "רק אם סח ביניהן|והפשיט את העלה|אומר לבדו עד"
+  usual
+}
+case "${SMOKE:-full}" in news*|hagra)
+  case $SMOKE in news1) news; drafts;; news2) news2;; news4) news4;; hagra) hagra;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
 esac
 if [ "${SMOKE:-full}" = short ]; then
   bars

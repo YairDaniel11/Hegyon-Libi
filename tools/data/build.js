@@ -259,6 +259,34 @@ const BALADI = 'teiman_baladi', baladi = {};
   if (i <= 0) throw new Error('קבלת שבת: ' + BALADI);
   baladi[`extras/kabbalat_shabbat/${BALADI}`] = night.slice(0, i);
 }
+// ספירת העומר: the plugin assembles it from templates (js/assembler.js + js/render.js) and it
+// depends only on the day and the nusach, so each of the 49 days is written out ready to show.
+const omer49 = {};
+{
+  const A = ctx.SiduronAssembler;
+  for (const nusach of ['ashkenaz', 'sfard', 'edot_mizrach']) for (let d = 1; d <= 49; d++) {
+    const segs = A.assemble('sefirat_haomer_' + nusach, { nusach }, { flags: [], omerDay: d });
+    const out = [];
+    for (const sg of segs) {
+      if (sg.groupId) throw new Error('omer: groups are not expected');
+      const lbl = A.label(sg.id), body = (sg.resolvedText || '').trim();
+      if (sg.optional) {
+        if (body) { out.push({ kind: 'instruction', text: (lbl || 'תוספת') + ' (רשות)' }); out.push({ kind: 'text', text: body }); }
+        continue;
+      }
+      if (lbl) out.push({ kind: 'header', text: lbl });
+      if (body) out.push({ kind: 'text', text: body });
+    }
+    (omer49[nusach] ||= {})[d] = out;
+  }
+}
+// נוסח הגר"א, from the texts of אשכנז as they are now: tools/data/hagra.js. It too is not in the plugin.
+const HAGRA = require('./hagra.js');
+const hagra = HAGRA.make(chunks, omer49.ashkenaz, (() => {
+  const s = chunks['weekday/sfard/arvit'].filter(x => /^למנצח על אילת השחר/.test(String(x.text).replace(/[\u0591-\u05C7]/g, '')));
+  if (s.length !== 1) throw new Error('psalm 22');
+  return s[0].text;
+})());
 const S = ctx.SiduronServices, C = ctx.SiduronCalendar, E = ctx.SiduronExtras;
 
 function mkdir(p) { fs.mkdirSync(p, { recursive: true }); }
@@ -274,6 +302,15 @@ const SHEMA = /^(דברים\|6\|[4-9]|דברים\|11\|(1[3-9]|2[01])|במדבר\
 const READING = /^(קריאת התורה|סדר קריאת התורה|הפטרה|מגילת|תיקון רחל|תיקון לאה)/;
 const plainHeb = t => t.replace(/[\u0591-\u05BD\u05BF-\u05C7]/g, '').trim();
 const nVerses = [0, 0];
+// verses in which נוסח הגר"א has another vowel: lines of their own after all the others
+const hagraVerses = new Map();
+const verseId = (key, v) => {
+  const own = key.split('/').includes(HAGRA.NAME) ? HAGRA.verse(v.text) : null;
+  if (own == null) return v.id;
+  if (own.length !== v.text.length) throw new Error('hagra: the verse ' + v.ref);
+  if (!hagraVerses.has(v.id)) hagraVerses.set(v.id, { id: VERSES.verses.length + hagraVerses.size, text: own });
+  return hagraVerses.get(v.id).id;
+};
 /**
  * Where a segment has verses, for the app to show them with te'amim (Teamim.kt):
  * "<from>,<to>,<verse>[,<from in the verse>,<to in the verse>]" for each, separated by ";",
@@ -291,7 +328,7 @@ function teamimOf(key, header, s) {
   else if (/(^|\/)edot_mizrach(\/|$)/.test(key) && ps.filter(p => SIDDUR_EDOT.has(p.verse.ref)).length * 2 >= ps.length) usual = () => true;
   nVerses[0] += ps.length;
   nVerses[1] += ps.filter(usual).length;
-  return ps.map(p => (usual(p) ? '*' : '') + [p.from, p.to, p.verse.id]
+  return ps.map(p => (usual(p) ? '*' : '') + [p.from, p.to, verseId(key, p.verse)]
     .concat(p.vf > 0 || p.vt < p.verse.text.length ? [p.vf, p.vt] : []).join(',')).join(';');
 }
 const KIND = { header: 'h', instruction: 'i', special: 's', winter: 'w', summer: 'u', text: 't' };
@@ -315,36 +352,18 @@ function writeSegs(file, segs) {
   mkdir(path.dirname(file));
   fs.writeFileSync(file, lines.join('\n') + '\n');
 }
-for (const [k, v] of Object.entries(chunks).concat(Object.entries(baladi))) {
+for (const [k, v] of Object.entries(chunks).concat(Object.entries(baladi), Object.entries(hagra))) {
   if (k === 'omer' || k === 'fallback') continue;
   writeSegs(path.join(OUT, 'texts', k + '.txt'), v);
 }
-// ספירת העומר: the plugin assembles it from templates (js/assembler.js + js/render.js) and it
-// depends only on the day and the nusach, so each of the 49 days is written out ready to show.
-{
-  const A = ctx.SiduronAssembler;
-  for (const nusach of ['ashkenaz', 'sfard', 'edot_mizrach']) for (let d = 1; d <= 49; d++) {
-    const segs = A.assemble('sefirat_haomer_' + nusach, { nusach }, { flags: [], omerDay: d });
-    const out = [];
-    for (const sg of segs) {
-      if (sg.groupId) throw new Error('omer: groups are not expected');
-      const lbl = A.label(sg.id), body = (sg.resolvedText || '').trim();
-      if (sg.optional) {
-        if (body) { out.push({ kind: 'instruction', text: (lbl || 'תוספת') + ' (רשות)' }); out.push({ kind: 'text', text: body }); }
-        continue;
-      }
-      if (lbl) out.push({ kind: 'header', text: lbl });
-      if (body) out.push({ kind: 'text', text: body });
-    }
-    writeSegs(path.join(OUT, 'texts', 'omer', nusach, d + '.txt'), out);
-  }
-}
-fs.writeFileSync(path.join(OUT, 'verses.txt'), VERSES.verses.map(v => v.text).join('\n') + '\n');
+for (const [nusach, days] of Object.entries(omer49)) for (const [d, segs] of Object.entries(days))
+  writeSegs(path.join(OUT, 'texts', 'omer', nusach, d + '.txt'), segs);
+fs.writeFileSync(path.join(OUT, 'verses.txt'), VERSES.verses.map(v => v.text).concat([...hagraVerses.values()].map(v => v.text)).join('\n') + '\n');
 const items = ctx.SIDURON_CATALOG.extras.items;
 // more than one section: a heading after the beginning
-const parted = k => (chunks[k] || baladi[k] || []).some((s, i) => i > 0 && s.kind === 'header');
+const parted = k => (chunks[k] || baladi[k] || hagra[k] || []).some((s, i) => i > 0 && s.kind === 'header');
 fs.writeFileSync(path.join(OUT, 'extras.txt'),
-  items.map(it => [it.id, it.title, it.category, it.nusachim.concat(baladi[`extras/${it.id}/${BALADI}`] ? [BALADI] : [])])
+  items.map(it => [it.id, it.title, it.category, it.nusachim.concat([[BALADI, baladi], [HAGRA.NAME, hagra]].filter(([n, t]) => t[`extras/${it.id}/${n}`]).map(([n]) => n))])
     .map(([id, title, category, nus]) => [id, title, category, nus.join(','), nus.filter(n => parted('extras/' + id + '/' + n)).join(',')].join('\t')).join('\n') + '\n');
 
 // ---------- flags ----------
@@ -497,5 +516,5 @@ fs.writeFileSync(path.join(GOLD, 'flags.txt'), fl.join('\n') + '\n');
   }
   fs.writeFileSync(path.join(GOLD, 'divine.txt'), rows.join('\n') + '\n');
 }
-console.log(`data: ${Object.keys(chunks).length} chunks and ${Object.keys(baladi).length} of בלדי, ${nSegs} segments, ${DAYS} days, ${names.length} flags, ${sets.length} sets, ` +
+console.log(`data: ${Object.keys(chunks).length} chunks and ${Object.keys(baladi).length} of בלדי, ${Object.keys(hagra).length} of נוסח הגר"א, ${nSegs} segments, ${DAYS} days, ${names.length} flags, ${sets.length} sets, ` +
   `${exceptions.length} exceptions, ${index.length} golden views, ${nVerses[0]} places of verses (${nVerses[1]} with te'amim in the usual mode)`);

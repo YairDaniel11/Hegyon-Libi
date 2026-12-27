@@ -50,7 +50,7 @@ class OmerTest {
 
     /** The words of a reminder: each of the 49 days, in one short line without vowels. */
     @Test fun theWordsOfTheReminder() {
-        for (n in listOf("ashkenaz", "sfard", "edot_mizrach", Rites.BALADI)) {
+        for (n in listOf("ashkenaz", Rites.HAGRA, "sfard", "edot_mizrach", Rites.BALADI)) {
             val all = (1..49).map { d -> Omer.plainCount(lib.segs("omer/$n/$d")!!) ?: throw AssertionError("$n $d") }
             assertEquals(n, 49, all.toSet().size)
             for ((i, s) in all.withIndex()) {

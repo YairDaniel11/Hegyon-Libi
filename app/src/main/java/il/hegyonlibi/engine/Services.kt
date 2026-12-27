@@ -32,10 +32,11 @@ class Services(private val lib: Library) {
         val r = route(service, f)
         if (nusach in Rites.PARTIAL) return renderPartial(nusach, service, r, f)
         if (r == "yomtov") lib.segs("yomtov/$nusach/$service")?.takeIf { it.isNotEmpty() }?.let { return renderSegs(it, f, null) }
-        if (r != "weekday" && f.has("shabbat")) lib.segs("shabbat/$nusach/$service")?.takeIf { it.isNotEmpty() }?.let { return renderSegs(it, f, null) }
+        if (r != "weekday" && f.has("shabbat")) lib.segs("shabbat/$nusach/$service")?.takeIf { it.isNotEmpty() }?.let { return renderSegs(withOmer(nusach, it, f), f, null) }
         val tfilon = if (service == "maariv") "arvit" else service
         var segs = lib.segs("weekday/$nusach/$tfilon")?.takeIf { it.isNotEmpty() } ?: return null
         if (tfilon == "shacharit") segs = withBahab(nusach, segs, f)
+        if (tfilon == "arvit" && nusach == Rites.HAGRA) return renderSegs(withOmer(nusach, segs, f), f, tfilon)
         val out = renderSegs(segs, f, tfilon)
         if (!countOmer || tfilon != "arvit" || f.omerDay <= 0 || !f.has("omer_period")) return out
         val page = lib.segs("omer/$nusach/${f.omerDay}") ?: return out
@@ -48,21 +49,25 @@ class Services(private val lib: Library) {
         val kind = if (high) "yomtov" else route
         val name = if (kind == "weekday" && service == "maariv") "arvit" else service
         var segs = lib.segs("$kind/$nusach/$name")?.takeIf { it.isNotEmpty() } ?: return Rites.missing(nusach)
-        if (name == "arvit" && countOmer && f.omerDay > 0 && f.has("omer_period")) segs = withOmer(nusach, segs, f.omerDay)
+        if (name == "arvit") segs = withOmer(nusach, segs, f)
         return renderSegs(segs, f, if (kind == "weekday") name else null)
     }
 
-    /** The page of ספירת העומר of the night, in the place that the prayer keeps for it. */
-    private fun withOmer(nusach: String, segs: List<Seg>, day: Int): List<Seg> {
-        val at = segs.indexOfFirst { it.kind == 'i' && "omer" in it.cond }
-        val page = lib.segs("omer/$nusach/$day") ?: return segs
-        return if (at < 0) segs else segs.subList(0, at) + page + segs.subList(at + 1, segs.size)
+    /** The page of ספירת העומר of the night, in the place that the prayer keeps for it: a rite that has none is left as it is. */
+    private fun withOmer(nusach: String, segs: List<Seg>, f: DayFlags): List<Seg> {
+        if (!countOmer || f.omerDay <= 0 || !f.has("omer_period")) return segs
+        val at = segs.indexOfFirst { it.kind == 'i' && if (nusach == Rites.HAGRA) "omerPage" in it.cond else nusach == Rites.BALADI && "omer" in it.cond }
+        if (at < 0) return segs
+        var page = lib.segs("omer/$nusach/${f.omerDay}") ?: return segs
+        // in נוסח הגר"א it stands under a title that is already there
+        if (nusach == Rites.HAGRA) page = page.filterNot { it.kind == 'h' }
+        return segs.subList(0, at) + page + segs.subList(at + 1, segs.size)
     }
 
-    // ---------- סליחות (נוסח אשכנז) ----------
+    // ---------- סליחות (נוסח אשכנז, and הגר"א that is based on it) ----------
 
     fun slichotKey(nusach: String, f: DayFlags): String? {
-        if (nusach != "ashkenaz") return null
+        if (nusach != "ashkenaz" && nusach != Rites.HAGRA) return null
         if (f.has("slichot_erev_rh")) return "erev_rosh_hashana"
         if (f.has("slichot_gedalia")) return "tzom_gedalia"
         if (f.has("slichot_erev_yk")) return "erev_yom_kippur"
@@ -75,7 +80,7 @@ class Services(private val lib: Library) {
 
     fun renderSlichot(nusach: String, f: DayFlags): Rendered? {
         val id = slichotKey(nusach, f) ?: return null
-        val segs = lib.segs("slichot/ashkenaz/$id") ?: return null
+        val segs = lib.segs("slichot/$nusach/$id") ?: return null
         return renderSegs(segs, f, null)
     }
 
@@ -285,6 +290,7 @@ class Services(private val lib: Library) {
         private val TACH = Regex("(?i)tachanun")
         private val PLACEHOLDER = Regex("^[=\\-~\\s\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+$")
         private val PLACEHOLDER_CHAR = Regex("[=\\-~]")
+        private val YOM_TOV = listOf("pesach", "shavuot", "sukkot", "shemini_atzeret", "simchat_torah")
         private val SLICHOT_ELUL = Regex("slichot_elul_day_(\\d)")
         private val SLICHOT_AYT = Regex("slichot_ayt_(\\d)")
         private val DOW_TAG = Regex("dow[1-7]+")
@@ -328,8 +334,10 @@ class Services(private val lib: Library) {
             "ester" -> has("fast_esther")
             "11tishrei" -> has("day_after_yom_kippur")
             "chanuka" -> has("chanukah")
+            "noChanuka" -> !has("chanukah")
             "chanuka1" -> has("chanukah_day_1")
             "purim", "megilatEster" -> has("purim")
+            "noPurim" -> !has("purim")
             "pesach" -> has("pesach") || has("chol_hamoed_pesach")
             "sucot" -> has("sukkot") || has("chol_hamoed_sukkot")
             "hoshanaRaba", "hoshanaraba", "HoshanaRaba" -> has("hoshana_raba")
@@ -371,6 +379,9 @@ class Services(private val lib: Library) {
             "ledavid" -> has("ladavid_season")
             "tfilin" -> !has("skip_tefillin")
             "cholHamoed" -> has("chol_hamoed_pesach") || has("chol_hamoed_sukkot")
+            // of נוסח הגר"א: a festival itself, and ברכי נפשי in מנחה of שבת
+            "yomTov" -> YOM_TOV.any(has) && !has("chol_hamoed_pesach") && !has("chol_hamoed_sukkot")
+            "barchiNafshi" -> !has(DayFlags.WINTER_SHABBAT)
             "noCholHamoed" -> !has("chol_hamoed_pesach") && !has("chol_hamoed_sukkot")
             "kipur", "avinu_malkenu_kipur" -> has("yom_kippur")
             "chonantanu", "havdala" -> has("motzaei_shabbat")

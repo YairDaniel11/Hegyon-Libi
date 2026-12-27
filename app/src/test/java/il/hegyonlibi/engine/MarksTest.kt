@@ -24,7 +24,7 @@ class MarksTest {
             n++
             for (l in i.lines) if (!letter.containsMatchIn(l) || strange.containsMatchIn(l)) bad += "$where: ${l.take(60)}"
         }
-        for (nusach in listOf("ashkenaz", "sfard", "edot_mizrach", Rites.BALADI)) {
+        for (nusach in listOf("ashkenaz", Rites.HAGRA, "sfard", "edot_mizrach", Rites.BALADI)) {
             var date = LocalDate.of(2026, 12, 20)
             for (k in 0 until 385) {
                 val f = table.flagsFor(date, Profile(nusach, false, true, k % 5 != 0, "fourteenth"))!!

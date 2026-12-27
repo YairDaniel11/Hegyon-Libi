@@ -141,12 +141,15 @@ object Catalog {
     const val KABBALAT_SHABBAT = "x:kabbalat_shabbat"
 
     /** From Friday morning to the end of the night of שבת, also after sunset, when the day is already שבת. */
-    fun isKabbalatShabbat(day: Day): Boolean = day.nightFlags?.has("shabbat") == true
+    fun isKabbalatShabbat(nusach: String, day: Day): Boolean = Rites.has(nusach, "kabbalat_shabbat") && day.nightFlags?.has("shabbat") == true
+
+    /** The extra prayers that the rite has. */
+    fun extras(nusach: String) = Siddur.extras.items.filter { Rites.has(nusach, it.id) }
 
     /** The extra prayers of this very day, for the top of their page. */
-    fun forToday(day: Day): List<String> {
+    fun forToday(nusach: String, day: Day): List<String> {
         fun holy(d: LocalDate) = ZmanimCalc.jewishCalendar(d, day.place.israel).isAssurBemelacha
-        val eve = if (isKabbalatShabbat(day)) listOf("kabbalat_shabbat") else emptyList()
+        val eve = if (isKabbalatShabbat(nusach, day)) listOf("kabbalat_shabbat") else emptyList()
         return eve + il.hegyonlibi.prayer.ForToday.ids(day.flags, day.nightFlags, day.current, holy(day.night.minusDays(1)) && !holy(day.night))
     }
 
@@ -190,6 +193,7 @@ object Catalog {
                 title = "סליחות"
             }
             id == KABBALAT_SHABBAT -> {
+                if (!Rites.has(p.nusach, "kabbalat_shabbat")) return null
                 // a part of ערבית: by the flags of the night, and what needs ten is left out without a minyan
                 val item = Siddur.extras.item("kabbalat_shabbat") ?: return null
                 r = Siddur.services.renderSegs(Siddur.lib.segs("extras/${item.id}/${Siddur.extras.nusachFor(item, p.nusach)}") ?: return null,
@@ -265,7 +269,7 @@ object Catalog {
         val l = ArrayList<String>()
         l += listOf("now", Siddur.SHACHARIT, Siddur.MINCHA, Siddur.MAARIV, "omer", "slichot",
             "sec:עלינו לשבח", "page:tehillim", "teh:today", "teh:all")
-        Siddur.extras.items.forEach { l += "x:" + it.id }
+        extras(Prefs.get(ctx).nusach).forEach { l += "x:" + it.id }
         il.hegyonlibi.data.Mine.all(ctx).forEach { l += "mine:" + it.id }
         l += listOf("page:more", "page:mine", "page:zmanim", "page:calendar", "page:settings")
         return l.map { it to titleOf(ctx, it) }
