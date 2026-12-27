@@ -154,6 +154,19 @@ class ShabbatEveTest {
     private val PARTS = setOf("השלמת שחרית", "קרבנות", "תחנונים", "תחנון לשני וחמישי", "קינות לליל תשעה באב", "קריאת שמע וברכותיה", "תוספת בליל ראש חודש", "סדר הושענות",
         "סדר השכמת הבוקר", "תפילת שחרית לימי החול", "השכמת הבוקר", "זמירות", "סדר היום", "סדר התיקון", "שיר של יום")
 
+    /** אל מלך נאמן is only for one who prays alone; שמע itself is always there. */
+    @Test fun oneWhoPraysAlone() {
+        for (n in listOf("ashkenaz", "sfard")) for (svc in listOf("shacharit", "maariv")) for (d in listOf(LocalDate.of(2027, 1, 13), LocalDate.of(2027, 1, 16), LocalDate.of(2027, 4, 22))) {
+            fun faithful(minyan: Boolean) = shown(n, svc, d, minyan).count { Regex("^(יחיד אומר )?אל מלך נאמן$").matches(it) }
+            assertEquals("$n $svc $d", 0, faithful(true)); assertEquals("$n $svc $d", 1, faithful(false))
+            for (minyan in listOf(true, false)) {
+                val s = shown(n, svc, d, minyan)
+                assertTrue("$n $svc $d", s.any { it.startsWith("שמע ישראל") || it.endsWith("שמע ישראל") })
+                if (minyan) assertFalse("$n $svc $d", s.any { "יחיד אומר" in it && it.length < 40 })
+            }
+        }
+    }
+
     /** As the user wrote them; the chapter is small, under the name. */
     @Test fun theTitlesOfKabbalatShabbat() {
         val r = services.renderSegs(lib.segs("extras/kabbalat_shabbat/ashkenaz")!!, flags("ashkenaz", LocalDate.of(2026, 12, 26)), null)

@@ -62,6 +62,7 @@ class SettingsPage(act: MainActivity) : ListPage(act, "הגדרות") {
         add(ui.choiceRow("חיצים ▲▼ בתפילה", ARROWS, p.arrowsPage, subs = ARROWS_SUBS) { p.arrowsPage = it })
         add(ui.choiceRow("מקשי עוצמת הקול", VOLUME, if (p.volumeKeys == "scroll") "speed" else p.volumeKeys) { p.volumeKeys = it })
         add(ui.stepperRow("מהירות גלילה אוטומטית", p.scrollSpeed.toString(), "0 מתחיל ועוצר, ▲▼ משנים בזמן הגלילה", { p.scrollSpeed = p.scrollSpeed - 1 }, { p.scrollSpeed = p.scrollSpeed + 1 }))
+        add(ui.switchRow("הודעה בגלילה אוטומטית", p.scrollNote, "המהירות והמקשים, כשהגלילה מתחילה, נעצרת או משתנה") { p.scrollNote = it })
         add(ui.switchRow("דפדוף בנגיעה", p.tapPaging, "נגיעה למעלה או למטה במסך מדפדפת") { p.tapPaging = it })
         add(ui.row("מקשי קיצור במסך הראשי", "מה כל מקש מ-1 עד 9 פותח", null, "s:keys") { act.push(KeysPage(act)) })
         add(ui.switchRow("מספרים ליד הפריטים", p.showNumbers, "המקש שפותח כל פריט במסך הראשי") { p.showNumbers = it })

@@ -222,6 +222,31 @@ tachanun() { local x d n; for x in "$@"; do set -- $x; d=$1; n=$2; shift 2; $A s
   grep -q "[0-9]\\. תחנו" "$OUT/w.txt" || { echo "    no title of תחנון"; key 4 1; continue; }
   for i in $(seq 1 22); do key 19 0; done; find "[0-9]*. תחנו[^ ]*" >/dev/null; [ -n "$SEE" ] && see "$SEE-$n"
   for i in $(seq 1 13); do texts; key 15 1; done | sed 's/^[ *]*//' | awk '/^תחנו/{p=1} p && !x[$0]++' | awk '/^עלינו לשבח|^מזמורי תהלים|^למנצח$/{exit} 1' | cut -c1-48 | head -16 | sed 's/^/      /'; done; }
+# the screen under the bar of the phone, kept as $1; then compared with it
+keepshot() { shot "$1"; }
+same() { shot "$2"; python3 -c "
+import sys
+from PIL import Image,ImageChops
+a,b=[Image.open(x).convert('L').crop((0,20,240,320)) for x in sys.argv[1:3]]
+d=ImageChops.difference(a,b).point(lambda v:255 if v>60 else 0); n=sum(1 for v in d.getdata() if v)
+print('    the same place' if n<250 else '    ANOTHER PLACE, %d points differ'%n)" "$OUT/$1.png" "$OUT/$2.png"; }
+away() { $A shell input keyevent 3; sleep 2; case $1 in touch) $A shell input tap 120 100; sleep 1; $A shell input keyevent 4; sleep 1;; kill) $A shell am kill il.hegyonlibi; sleep 2; echo "    alive: $(alive)";; stop) $A shell am force-stop il.hegyonlibi; sleep 2; echo "    alive: $(alive)";; esac; launch 6; }
+news4() {
+  real; kbd; $A shell date -s 20270113.080000 >/dev/null
+  step "two straight sides: שמע, by the font, its size and the te'amim"
+  for v in "fontSize=22" "fontSize=22 teamim=none" "fontSize=28" "fontSize=34" "fontSize=26 font=david" "fontSize=24 font=ezra" "fontSize=22 justify=false"; do setp justify=true style=clean mode=light $v; item "sec:שמע" 5; key 20 1; key 20 1; see "90-justify-$(echo $v | tr ' =' '--')"; key 15 1; see "90-justify-$(echo $v | tr ' =' '--')-2"; done
+  setp justify=true style=clean mode=light; key 8 4; key 11 1; key 11 1; see 91-prose; key 15 1; see 91-prose-2; $A shell date -s 20270116.080000 >/dev/null; setp justify=true style=clean mode=light; key 8 4; key 11 1; key 11 1; key 11 1; key 15 1; see 92-bold
+  $A shell date -s 20270113.080000 >/dev/null; item page:look 4; see 93-look
+  step "the words of the automatic scrolling: one line, and none if so chosen"; setp style=clean mode=light; key 8 4; key 7 0; see 94-auto; key 19 0; see 94-faster; key 7 1; setp scrollNote=false style=clean mode=light; key 8 4; key 7 0; see 94-none; key 7 1; item page:settings 4; find "הודעה בגלילה אוטומטית"; value scrollNote; see 94-setting
+  step "back from the home screen: the same line"
+  local w; for v in "" "justify=true fontSize=30" "fullScreen=true" "hideBar=true" "fullScreen=true fullScreenClock=true" "teamim=none lineSpacing=15"; do for w in home touch kill stop; do
+    setp style=clean mode=light $v; key 8 4; key 15 1; key 15 1; key 15 1; key 20 1; key 20 1; sleep 1; echo "  $v, $w:"; keepshot a; $A logcat -c; away $w; same a b; [ "$v$w" = home -o "$v$w" = stop ] && see "95-back-$w"
+    $A logcat -d | tr -d '\r' | grep -o "\[hegyon\] \(back to\|opens again\).*" | sed 's/^/    /' | head -2; done; done
+  echo "  after a change of the letters with the key, and in the middle of the automatic scrolling:"; setp style=clean mode=light; key 8 4; key 15 1; key 15 1; key 18 1; key 18 1; sleep 3; keepshot a; away touch; same a b; key 7 4; key 3 2; launch 5; keepshot a; sleep 3; same a b; key 7 1
+  echo "  not on the next day, and not when the prayer was left before:"; setp style=clean mode=light; key 8 4; key 15 1; key 3 2; $A shell am force-stop il.hegyonlibi; $A shell date -s 20270114.080000 >/dev/null; launch 6; texts | head -2; $A shell date -s 20270113.080000 >/dev/null; setp; key 8 4; key 15 1; key 4 2; key 3 2; $A shell am force-stop il.hegyonlibi; launch 6; texts | head -2
+  step "יחיד אומר: only without a minyan"
+  for n in ashkenaz sfard; do for m in true false; do setp nusach=$n withMinyan=$m; for k in "sec:שמע"; do item "$k" 5; texts >/dev/null; echo "  $n, minyan $m: $(plain "$OUT/u.xml" "נאמן") $(texts | sed -n '2,6p' | cut -c1-50 | tr '\n' '|')"; done; done; done
+}
 # the drafts as they were given: 1.3, and 1.4 of before (then this one again)
 drafts() { local f; $A root >/dev/null 2>&1; sleep 3; $A wait-for-device; for f in old.apk before/draft.apk "$APK"; do [ -f $f ] || continue
   step "תחנון in מנחה, in $f"; $A uninstall il.hegyonlibi >/dev/null; $A install $f | tail -1; ver; $A shell am start -n il.hegyonlibi/.MainActivity >/dev/null; sleep 9
@@ -280,7 +305,7 @@ news2() {
   usual
 }
 case "${SMOKE:-full}" in news*)
-  case $SMOKE in news1) news; drafts;; news2) news2;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
+  case $SMOKE in news1) news; drafts;; news2) news2;; news4) news4;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
 esac
 if [ "${SMOKE:-full}" = short ]; then
   bars

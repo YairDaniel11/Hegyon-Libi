@@ -53,6 +53,7 @@ const FIXES = { 'js/calendar.js': [
   // it is before איכה, once: not again after the קינות, and not in הבדלה.
   ["case 'tishaaBeav': case 'tishaaBeavFire': case 'fire': return has('tisha_beav');",
     "case 'tishaaBeav': return has('tisha_beav');\n      case 'tishaaBeavFire': return false;\n      case 'fire': return !has('tisha_beav');"],
+  ["case 'noChonantanu':", "case 'yachid': return !has('with_minyan');\n      case 'noChonantanu':"],
   // ולכפרת פשע in מוסף of ראש חודש never showed.
   ["case 'leap': return false;", "case 'leap': return has('leap_year');"],
   ["case 'kaparatPasha': case 'leap_keferat_pashay': return false;", "case 'kaparatPasha': case 'leap_keferat_pashay': return has('leap_keferat_pashay');"],
@@ -129,6 +130,25 @@ require('./breaks.js').addBreaks(chunks);
     while (j < night.length && night[j].kind !== 'header') j++;
     if (i < 0 || !night.slice(i, j).every(s => (s.cond || []).join() === 'sun')) throw new Error('ויתן לך of ' + n);
     night.push(...night.splice(i, j - i));
+  }
+  // אל מלך נאמן before שמע is of one who prays alone: it has a tag of its own, and with a minyan it is not shown.
+  {
+    let n = 0;
+    for (const [k, segs] of Object.entries(chunks)) {
+      if (!/^(weekday|shabbat|yomtov)\//.test(k)) continue;
+      for (let i = 0; i < segs.length; i++) {
+        if (segs[i].kind === 'header' || !/^(יחיד אומר:? ?)?אל מלך נאמן[:.]$/.test(bare(segs[i]))) continue;
+        segs[i] = { ...segs[i], cond: (segs[i].cond || []).concat('yachid') };
+        n++;
+        const before = segs[i - 1], said = String(before.text).split(/\r?\n/);
+        if (before.kind !== 'instruction' || bare({ text: said[said.length - 1] }) !== 'יחיד אומר:') continue;
+        const label = { ...before, text: said.pop(), cond: (before.cond || []).concat('yachid') };
+        const rest = said.join('\n').trim();
+        segs.splice(i - 1, 1, ...(rest ? [{ ...before, text: rest }] : []), label);
+        if (rest) i++;
+      }
+    }
+    if (n !== 12) throw new Error(`אל מלך נאמן: ${n} places`);
   }
   // מנחה of אשכנז: the title תחנון was before אבינו מלכנו, so on days that have it, תחנון itself was under
   // the title of אבינו מלכנו. As in שחרית, the title and its notes are after it.

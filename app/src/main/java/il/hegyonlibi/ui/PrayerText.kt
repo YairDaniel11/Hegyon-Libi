@@ -2,11 +2,13 @@ package il.hegyonlibi.ui
 
 import android.content.Context
 import android.graphics.Canvas
-import android.os.Build
 import android.text.Layout
 import android.text.SpannableString
+import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextPaint
 import android.text.style.AlignmentSpan
+import android.text.style.CharacterStyle
 import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.Gravity
@@ -14,35 +16,132 @@ import android.view.View
 import android.widget.TextView
 import il.hegyonlibi.data.Prefs
 import il.hegyonlibi.engine.Item
+import il.hegyonlibi.engine.Lines
 
 /**
- * A passage of a prayer. With [justify], its lines reach both sides. Android has that since 8.0;
- * before it the words are drawn here one by one, with the room left in the line shared between
- * them. The lines themselves are those the TextView broke, so nothing is measured twice, and the
- * places of the words are worked out once for each line that is seen.
+ * A passage of a prayer. With [justify], both its sides are straight: the words are shared among the
+ * lines and the room that is left is shared inside each of them by [Lines], the same on every
+ * Android. The lines are written into the text itself, so the TextView has the very same ones
+ * (the pages are turned by them), and the words are drawn here one by one.
  */
 class PrayerText(ctx: Context) : TextView(ctx) {
     var justify = false
-        set(v) { if (field != v) { field = v; invalidate() } }
+        set(v) { if (field != v) { field = v; made = null; requestLayout(); invalidate() } }
 
-    /** A line's words: where each starts and ends in the text, and its left side. */
-    private class Line(val from: IntArray, val to: IntArray, val x: FloatArray)
+    /** A line's words: where each piece of them starts and ends in the text, its left side, and how wide its letters are. */
+    private class Line(val from: IntArray, val to: IntArray, val x: FloatArray, val scale: Float, val styled: BooleanArray)
     private var made: Layout? = null
     private var lines: Array<Line?> = emptyArray()
-    private var plain = true
+    /** The text of [made] without its spans: what is drawn. */
+    private var bare = ""
+    /** The words as they were given, and what their lines were made for. */
+    private var raw: CharSequence? = null
+    private var madeFor: List<Any?>? = null
+    private var writing = false
+    /** Its lines are those of [Lines]: false for a text with words from left to right, that have an order of their own. */
+    private var ours = false
+    private val pen = TextPaint()
+
+    override fun setText(text: CharSequence?, type: BufferType?) {
+        if (!writing) { raw = text; madeFor = null; ours = false }
+        super.setText(text, type)
+    }
+
+    override fun requestLayout() { if (!writing) super.requestLayout() }
+
+    override fun onMeasure(w: Int, h: Int) {
+        val room = MeasureSpec.getSize(w) - compoundPaddingLeft - compoundPaddingRight
+        if (justify && room > 0) share(room) else if (ours) write(raw ?: "")
+        super.onMeasure(w, h)
+        val l = layout ?: return
+        // lines closer than the letters need: room for the marks under the last one, which were cut
+        val need = l.getLineBaseline(l.lineCount - 1) + paint.fontMetricsInt.descent - l.height
+        if (need > 0) setMeasuredDimension(measuredWidth, measuredHeight + need)
+    }
+
+    private fun write(s: CharSequence) { writing = true; try { text = s } finally { writing = false } }
+
+    /** Writes the ends of the lines into the text. */
+    private fun share(room: Int) {
+        val s = raw ?: return
+        val key = listOf(s, room, paint.textSize, paint.typeface, paint.isFakeBoldText)
+        if (madeFor?.let { it[0] === s && it == key } == true) return
+        madeFor = key
+        made = null
+        if (s.none { it in 'א'..'ת' } || s.any { it in 'a'..'z' || it in 'A'..'Z' }) { if (ours) { ours = false; write(s) }; return }
+        shared[s]?.let { (k, t) -> if (k == key) { ours = true; write(t); return } }
+        bare = s.toString()
+        val from = ArrayList<Int>(); val to = ArrayList<Int>()
+        val widths = ArrayList<Float>()
+        val space = paint.measureText(" ")
+        val out = SpannableStringBuilder(s)
+        var start = 0
+        while (start < s.length) {
+            val end = passageEnd(s, start)
+            from.clear(); to.clear(); widths.clear()
+            var p = start
+            while (p < end) {
+                while (p < end && (s[p] == ' ' || s[p] == '\n')) p++
+                if (p >= end) break
+                from.add(p)
+                while (p < end && s[p] != ' ' && s[p] != '\n') p++
+                to.add(p)
+                widths.add(width(s, from.last(), p))
+            }
+            // inside the passage every place between words is a space, but for the ends of the lines
+            for (k in 1 until from.size) if (s[to[k - 1]] == '\n') out.replace(to[k - 1], to[k - 1] + 1, " ")
+            // (a pixel less: the TextView measures a line in one piece, and must not break it again)
+            val ends = Lines.ends(widths.toFloatArray(), space, room - 1.5f)
+            for (e in ends) if (e < from.size) out.replace(to[e - 1], to[e - 1] + 1, "\n")
+            start = end + 1
+        }
+        ours = true
+        val t: CharSequence = if (s is Spanned) out else out.toString()
+        if (shared.size > 80) shared.clear()
+        shared[s] = key to t
+        write(t)
+    }
+
+    /**
+     * The end of the passage that begins at [start]. The source writes each sentence of a long
+     * prayer in a line of its own; they go on in one line here, but not verses and the lines of a piyut.
+     */
+    private fun passageEnd(s: CharSequence, start: Int): Int {
+        fun end(i: Int): Int { var e = i; while (e < s.length && s[e] != '\n') e++; return e }
+        fun long(a: Int, b: Int): Boolean { var n = 0; for (k in a until b) if (s[k] in 'א'..'ת') n++; return n >= PROSE }
+        var e = end(start)
+        if (!long(start, e)) return e
+        while (e < s.length) {
+            val next = end(e + 1)
+            if (!long(e + 1, next)) return e
+            e = next
+        }
+        return e
+    }
+
+    /** What the spans ask for at [i] (a word in bold), in [pen]; returns where they change, [to] at most. */
+    private fun penAt(s: CharSequence, i: Int, to: Int): Int {
+        pen.set(paint)
+        pen.color = currentTextColor
+        if (s !is Spanned) return to
+        val e = s.nextSpanTransition(i, to, CharacterStyle::class.java)
+        for (x in s.getSpans(i, e, CharacterStyle::class.java)) x.updateDrawState(pen)
+        return e
+    }
+
+    private fun width(s: CharSequence, from: Int, to: Int): Float {
+        if (s !is Spanned) return paint.measureText(bare, from, to)
+        var sum = 0f
+        var i = from
+        while (i < to) { val e = penAt(s, i, to); sum += pen.measureText(bare, i, e); i = e }
+        return sum
+    }
 
     override fun onDraw(c: Canvas) {
         val l = layout
         val s = text
-        if (!justify || Build.VERSION.SDK_INT >= 26 || l == null || s !is String) { super.onDraw(c); return }
-        if (l !== made) {
-            made = l
-            lines = arrayOfNulls(l.lineCount)
-            // words that run from left to right have an order of their own: left as they are
-            plain = s.none { it in '0'..'9' || it in 'a'..'z' || it in 'A'..'Z' }
-        }
-        if (!plain) { super.onDraw(c); return }
-        paint.color = currentTextColor
+        if (!justify || !ours || l == null) { super.onDraw(c); return }
+        if (l !== made) { made = l; lines = arrayOfNulls(l.lineCount); bare = s.toString() }
         c.save()
         c.translate(compoundPaddingLeft.toFloat(), extendedPaddingTop.toFloat())
         val clip = c.clipBounds
@@ -50,46 +149,62 @@ class PrayerText(ctx: Context) : TextView(ctx) {
         for (i in (l.getLineForVertical(clip.top) - 1).coerceAtLeast(0)..(l.getLineForVertical(clip.bottom) + 1).coerceAtMost(l.lineCount - 1)) {
             val w = lines[i] ?: line(l, s, i).also { lines[i] = it }
             val y = l.getLineBaseline(i).toFloat()
-            for (k in w.x.indices) c.drawText(s, w.from[k], w.to[k], w.x[k], y, paint)
+            var fresh = false
+            for (k in w.x.indices) {
+                if (w.styled[k]) { penAt(s, w.from[k], w.to[k]); pen.textScaleX = w.scale; fresh = false }
+                else if (!fresh) { penAt("", 0, 0); pen.textScaleX = w.scale; fresh = true }
+                c.drawText(bare, w.from[k], w.to[k], w.x[k], y, pen)
+            }
         }
         c.restore()
     }
 
-    /** Lines closer than the letters need: room for the marks under the last one, which were cut. */
-    override fun onMeasure(w: Int, h: Int) {
-        super.onMeasure(w, h)
-        val l = layout ?: return
-        val need = l.getLineBaseline(l.lineCount - 1) + paint.fontMetricsInt.descent - l.height
-        if (need > 0) setMeasuredDimension(measuredWidth, measuredHeight + need)
-    }
-
-    private fun line(l: Layout, s: String, i: Int): Line {
+    private fun line(l: Layout, s: CharSequence, i: Int): Line {
         val end = l.getLineEnd(i)
         val from = ArrayList<Int>()
         val to = ArrayList<Int>()
+        /** Which word each piece is of. */
+        val of = ArrayList<Int>()
+        var words = 0
         var p = l.getLineStart(i)
         while (p < end) {
             while (p < end && s[p].let { it == ' ' || it == '\n' }) p++
             if (p >= end) break
-            from.add(p)
-            while (p < end && s[p] != ' ' && s[p] != '\n') p++
-            to.add(p)
+            var e = p
+            while (e < end && s[e] != ' ' && s[e] != '\n') e++
+            while (p < e) { val q = penAt(s, p, e); from.add(p); to.add(q); of.add(words); p = q }
+            words++
         }
         val n = from.size
-        val widths = FloatArray(n) { paint.measureText(s, from[it], to[it]) }
-        val space = paint.measureText(" ")
-        val last = i == l.lineCount - 1 || s[end - 1] == '\n'
-        val spread = if (n > 1) (l.width - widths.sum()) / (n - 1) else space
-        // the end of a passage, and a line with so few words that the gaps would look like holes
-        val gap = if (last || spread > space * MAX_GAP) space else spread
+        val widths = FloatArray(n) { penAt(s, from[it], to[it]); pen.measureText(bare, from[it], to[it]) }
+        // the end of a passage: of the text, or a line that was there in the source
+        val e = end - 1
+        val last = i == l.lineCount - 1 || (e >= 0 && s[e] == '\n' && raw?.let { e < it.length && it[e] == '\n' && passageEnds(it, e) } == true)
+        val f = Lines.fill(widths.sum(), words, paint.measureText(" "), l.width.toFloat(), last)
         val x = FloatArray(n)
         var right = l.width.toFloat()
-        for (k in 0 until n) { x[k] = right - widths[k]; right = x[k] - gap }
-        return Line(from.toIntArray(), to.toIntArray(), x)
+        for (k in 0 until n) {
+            if (k > 0 && of[k] != of[k - 1]) right -= f.gap
+            right -= widths[k] * f.scale
+            x[k] = right
+        }
+        return Line(from.toIntArray(), to.toIntArray(), x, f.scale,
+            BooleanArray(n) { s is Spanned && s.getSpans(from[it], to[it], CharacterStyle::class.java).isNotEmpty() })
+    }
+
+    /** Does a passage end at the line break [at], or were its two sides joined ([passageEnd])? */
+    private fun passageEnds(s: CharSequence, at: Int): Boolean {
+        var start = 0
+        while (start <= at) { val e = passageEnd(s, start); if (e >= at) return e == at; start = e + 1 }
+        return true
     }
 
     companion object {
-        private const val MAX_GAP = 6f
+        /** The passages seen last, with their lines: scrolling back does not measure them again. Of the main thread only. */
+        private val shared = java.util.IdentityHashMap<CharSequence, Pair<List<Any?>, CharSequence>>()
+
+        /** Letters of a sentence that is not a verse or a line of a piyut. */
+        private const val PROSE = 60
 
         /** How [type] is written, by the settings of [p]: the same in a prayer and in the settings' sample. */
         fun style(tv: PrayerText, ui: Ui, p: Prefs, type: Char, teamim: Boolean, size: Int = p.fontSize) {
@@ -101,8 +216,6 @@ class PrayerText(ctx: Context) : TextView(ctx) {
             tv.background = null
             tv.gravity = if (type == Item.HEADER) Gravity.CENTER else Gravity.START
             tv.justify = said && p.justify
-            if (Build.VERSION.SDK_INT >= 26) tv.justificationMode =
-                if (tv.justify) Layout.JUSTIFICATION_MODE_INTER_WORD else Layout.JUSTIFICATION_MODE_NONE
             // the font itself has no bold: the letters are thickened, also on Android 4.4
             tv.paint.isFakeBoldText = type == Item.HEADER
             fun look(scale: Float, color: Int, face: android.graphics.Typeface, side: Int, top: Int, bottom: Int) {

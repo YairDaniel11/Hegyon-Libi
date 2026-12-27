@@ -377,6 +377,8 @@ class Services(private val lib: Library) {
             // סדר מוצאי שבת of the בלדי: not before a יום טוב in the same week
             "motzashSeder" -> has("motzaei_shabbat") && !has(DayFlags.YOM_TOV_THIS_WEEK)
             "noChonantanu" -> !has("motzaei_shabbat")
+            // אל מלך נאמן before שמע
+            "yachid" -> !has("with_minyan")
             // ויהי נעם and ואתה קדוש of מוצאי שבת; the ואתה קדוש of תשעה באב is apart in the source, after the קינות
             "kadosh", "em_kadosh" -> has("motzaei_shabbat") && !has("tisha_beav")
             "doctor" -> false

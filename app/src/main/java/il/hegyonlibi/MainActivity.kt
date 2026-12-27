@@ -59,13 +59,37 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) {
             handleIntent(intent)
             val crash = CrashLog.take(this)
-            if (crash != null) showCrash(crash) else straightIn(intent)
-        }
+            if (crash != null) showCrash(crash) else if (!goOn(prefs.left, false)) straightIn(intent)
+        } else goOn(savedInstanceState.getString(LEFT), true)
+        prefs.left = null
     }
 
     override fun onDestroy() { prefs.removeListener(onPrefs); super.onDestroy() }
 
-    override fun onPause() { inFront = false; top()?.onPause(); Widgets.updateAllLater(this); super.onPause() }
+    override fun onPause() {
+        inFront = false
+        top()?.onPause()
+        prefs.left = (top() as? ReaderPage)?.leftAt()
+        Widgets.updateAllLater(this)
+        super.onPause()
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        (top() as? ReaderPage)?.leftAt()?.let { out.putString(LEFT, it) }
+    }
+
+    /**
+     * The system closed the app while it was behind another one: it opens in the prayer that was open, at
+     * the same line. [kept]: Android itself kept the state; else only if it was opened by its icon, soon after.
+     */
+    private fun goOn(left: String?, kept: Boolean): Boolean {
+        if (left == null || stack.size != 1 || !kept && (intent?.action != Intent.ACTION_MAIN || intent.getStringExtra(EXTRA_ITEM) != null)) return false
+        val page = runCatching { ReaderPage.again(this, left, always = kept) }.getOrNull() ?: return false
+        android.util.Log.i("hegyon", "[hegyon] opens again where it was: ${page.id}")
+        push(page)
+        return true
+    }
 
     override fun onResume() {
         super.onResume()
@@ -428,6 +452,7 @@ class MainActivity : Activity() {
         const val ACTION_OPEN_ITEM = "il.ozerishi.action.OPEN_ITEM"
         const val ACTION_OPEN = "il.hegyonlibi.OPEN"
         const val EXTRA_ITEM = "item"
+        private const val LEFT = "left"
 
         fun intentFor(ctx: Context, item: String): Intent = Intent(ctx, MainActivity::class.java)
             .setAction(Intent.ACTION_VIEW).putExtra(EXTRA_ITEM, item)

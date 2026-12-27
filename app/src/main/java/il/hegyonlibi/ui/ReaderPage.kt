@@ -82,7 +82,8 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
 
     override fun build(): View {
         val t = ui.t
-        if (::list.isInitialized && opened != null) keep = topPos()
+        if (::list.isInitialized && opened != null) keep = left ?: topPos()
+        left = null
         size = p.fontSize
         speed = p.scrollSpeed
         special = null
@@ -225,7 +226,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         }
         adapter = Adapter(o.rendered.items)
         list.adapter = adapter
-        keep?.let { (f, top) -> keep = null; jump(f, top) }
+        keep?.let { (f, top) -> keep = null; jump(f.coerceAtMost(list.count - 1), top); if (hideAgain) bar(false); hideAgain = false }
         if (!restored) {
             restored = true
             val target = section?.let { s -> il.hegyonlibi.prayer.OpenRequest.matchLabel(s, o.rendered.sections) }?.takeIf { it >= 0 }
@@ -248,6 +249,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
      * (with keys, not touch) only brings the item into view, so it is done again after the layout.
      */
     private fun jump(position: Int, y: Int) {
+        left = null
         glide.stop()
         android.util.Log.i("hegyon", "[hegyon] jump to $position/${list.count} y=$y touch=${list.isInTouchMode}")
         moved()
@@ -572,13 +574,20 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
     /** Stopped by a touch: another touch goes on from the same place. */
     private var paused = false
 
+    /** Of the scrolling: short, in one line, and only if the settings ask for it. The last one takes the place of the one before it. */
+    private fun note(s: String) {
+        said?.cancel()
+        said = if (p.scrollNote) android.widget.Toast.makeText(act, s, android.widget.Toast.LENGTH_SHORT).also { it.show() } else null
+    }
+    private var said: android.widget.Toast? = null
+
     private fun startAuto() {
         paused = false
         if (auto) return
         glide.stop()
         auto = true
         act.keepScreenOn(true)
-        ui.toast("גלילה אוטומטית, מהירות $speed. ▲▼ משנים, 0 עוצר")
+        note("גלילה $speed · ▲▼ מהירות · 0 עצירה")
         android.util.Log.i("hegyon", "[hegyon] auto scroll on at ${topPos()}")
         runAuto()
     }
@@ -635,17 +644,18 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         wake = null
     }
 
-    override fun onUser() { wake?.signOfLife(clockNow()) }
+    override fun onUser() { if (act.inFront) left = null; wake?.signOfLife(clockNow()) }
 
     override fun onWindowFocus(on: Boolean) {
         if (auto) android.util.Log.i("hegyon", "[hegyon] auto scroll ${if (on) "goes on" else "waits"} at ${topPos()}")
         if (on) runAuto() else { main.removeCallbacks(tick); glide.release(); letGoOfFive() }
         if (on && p.fullScreen && act.top() === this) act.fullScreen(true)
+        if (on) comeBack() else leave()
     }
 
     private fun speed(d: Int) {
         speed = (speed + d).coerceIn(1, 10)
-        ui.toast("מהירות $speed")
+        note("גלילה $speed")
     }
 
     // ---------- keys ----------
@@ -759,7 +769,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         })
         val tap = GestureDetector(act, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapUp(ev: MotionEvent): Boolean {
-                if (auto) { stopAuto(); paused = true; ui.toast("הגלילה נעצרה. נגיעה נוספת ממשיכה"); return true }
+                if (auto) { stopAuto(); paused = true; note("נעצרה. נגיעה ממשיכה"); return true }
                 val h = list.height
                 // where a touch turns pages, the middle of the screen goes on with the scrolling
                 if (paused && (!p.tapPaging || ev.y in h / 3f..h * 2 / 3f)) { startAuto(); return true }
@@ -794,6 +804,42 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
 
     // ---------- life ----------
 
+    /**
+     * Where the text was when another app, or the home screen, came over it. A ListView that gets the
+     * window back moves the item that it was in the middle of to its beginning, when what was in front was
+     * driven by touch and this by keys, or the other way round.
+     */
+    private var left: Pair<Int, Int>? = null
+
+    private fun leave() { if (left == null && opened != null && ::list.isInitialized && list.childCount > 0) left = topPos() }
+
+    /** Back to the very line, now and after what the list still does by itself. */
+    private fun comeBack() {
+        val at = left ?: return
+        for (wait in longArrayOf(0, 60, 250)) main.postDelayed({
+            if (left === at && act.top() === this) {
+                if (topPos() != at && at.first < list.count) {
+                    android.util.Log.i("hegyon", "[hegyon] back to $at from ${topPos()}")
+                    still = android.os.SystemClock.uptimeMillis() + 300
+                    list.setSelectionFromTop(at.first, at.second)
+                    list.requestLayout()
+                }
+                if (wait == 250L && act.inFront) left = null
+            }
+        }, wait)
+    }
+
+    /** What to open again if the system closes the app while it is behind: the prayer, the place, the day and the hour. */
+    fun leftAt(): String? {
+        if (opened == null || !::list.isInitialized) return null
+        val (i, top) = left ?: topPos()
+        return listOf(dayKey, System.currentTimeMillis(), key().substringAfterLast(':'), i, top, if (barShown) 1 else 0, id).joinToString(",")
+    }
+
+    /** Opens at the place that [leftAt] gave, and not at the beginning. */
+    private fun openAt(i: Int, top: Int, bar: Boolean) { keep = i to top; restored = true; hideAgain = !bar }
+    private var hideAgain = false
+
     private fun savePosition() {
         if (opened == null || !::list.isInitialized) return
         val (first, top) = topPos()
@@ -815,13 +861,27 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
 
     override fun onShown() { act.keepScreenOn(true); act.fullScreen(p.fullScreen); startWatch(); startClock(); Quiet.enter(act) }
     override fun onHidden() { away(); savePosition(); saveReading(); act.keepScreenOn(false); act.fullScreen(false) }
-    override fun onPause() { away(); savePosition(); saveReading() }
-    override fun onResume() { startWatch(); startClock(); Quiet.enter(act) }
+    override fun onPause() { away(); leave(); savePosition(); saveReading() }
+    override fun onResume() { startWatch(); startClock(); Quiet.enter(act); comeBack() }
     private fun away() { glide.stop(); stopAuto(); stopWatch(); letGoOfFive(); main.removeCallbacks(minute); Quiet.leave(act) }
 
-    private companion object {
+    companion object {
+        /** How long an app that was closed while it was behind opens again in the prayer: half an hour. */
+        private const val AGAIN = 30 * 60_000L
+
+        /** The prayer that [leftAt] wrote down, at its place; null if it was long ago, of another day or of another nusach. */
+        fun again(act: MainActivity, at: String?, now: Long = System.currentTimeMillis(), always: Boolean = false): ReaderPage? {
+            val v = at?.split(',', limit = 7)?.takeIf { it.size == 7 } ?: return null
+            val since = now - (v[1].toLongOrNull() ?: return null)
+            if (!always && since !in 0..AGAIN) return null
+            val page = ReaderPage(act, v[6], null)
+            if (page.dayKey != v[0] || act.prefs.nusach != v[2]) return null
+            page.openAt(v[3].toIntOrNull() ?: return null, v[4].toIntOrNull() ?: return null, v[5] == "1")
+            return page
+        }
+
         /** How long 5 is held for the quick menu, in milliseconds. */
-        const val HOLD = 500L
+        private const val HOLD = 500L
     }
 }
 

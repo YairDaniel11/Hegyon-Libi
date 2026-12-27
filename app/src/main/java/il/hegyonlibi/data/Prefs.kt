@@ -165,6 +165,9 @@ class Prefs private constructor(ctx: Context) {
     fun setTehillim(mode: String, from: Int) { p.edit().putString("tehillimMode", mode).putInt("tehillimFrom", from).apply(); changed() }
     var tehillimLast: Int get() = int("tehillimLast", 1); set(v) { p.edit().putInt("tehillimLast", v).apply() }
 
+    /** The words over the text when the automatic scrolling begins, stops or changes its speed. */
+    var scrollNote: Boolean get() = bool("scrollNote", true); set(v) = setBool("scrollNote", v)
+
     // ---- where each prayer was left (no listeners: not a setting) ----
     /** Where [key] was left: item and pixel offset, and the day it was saved (yyyy-mm-dd). */
     fun position(key: String): Triple<Int, Int, String>? =
@@ -172,6 +175,9 @@ class Prefs private constructor(ctx: Context) {
             if (it.size >= 2) Triple(it[0].toIntOrNull() ?: 0, it[1].toIntOrNull() ?: 0, it.getOrElse(2) { "" }) else null
         }
     fun setPosition(key: String, item: Int, offset: Int, day: String) { p.edit().putString("pos:$key", "$item,$offset,$day").apply() }
+
+    /** The prayer that was open when the app was left for another one, and the place in it; null = none was. Not a setting. */
+    var left: String? get() = p.getString("left", null); set(v) { if (v != p.getString("left", null)) p.edit().apply { if (v == null) remove("left") else putString("left", v) }.apply() }
 
     companion object {
         const val DEFAULT_KEYS = "1=shacharit,2=mincha,3=maariv,4=page:tehillim,5=x:birkat_hamazon,6=sec:עלינו לשבח,7=x:asher_yatzar,8=x:tefilat_haderech,9=page:zmanim"
