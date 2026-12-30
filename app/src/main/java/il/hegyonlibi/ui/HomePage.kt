@@ -2,6 +2,7 @@ package il.hegyonlibi.ui
 
 import android.os.Handler
 import android.os.Looper
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -79,6 +80,12 @@ class HomePage(act: MainActivity, private val look: Ui? = null) : Page(act) {
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val info = ZmanimCalc.dayInfo(day.day, day.place.israel).ifEmpty { WEEKDAYS[day.civil.dayOfWeek.value % 7] }
         head.addView(ui.text(info, ui.subSp + 0.5f, t.sub, lines = 3).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL; maxWidth = (act.resources.displayMetrics.widthPixels * 0.42f).toInt() })
+        // a touch screen has no menu key: the settings are one press away, in every theme (a long press: the menu)
+        if (Device.touch(act)) head.addView(ui.iconButton("הגדרות", "הגדרות", "head:settings") { act.go("page:settings") }.apply {
+            setOnLongClickListener { menu(); true }
+            // the keys go on as they were: on a keypad the tile and the menu key lead there
+            isFocusable = false; setTextSize(TypedValue.COMPLEX_UNIT_SP, ui.subSp + 1); setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = ui.dp(8) })
         frame.addView(head)
         frame.addView(View(act).apply { setBackgroundColor(t.line) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(1)))
 
@@ -98,7 +105,8 @@ class HomePage(act: MainActivity, private val look: Ui? = null) : Page(act) {
                     if (i % 2 == 0) marginEnd = ui.dp(6)
                 })
             }
-            if (list.size % 2 == 1) row!!.addView(View(act), LinearLayout.LayoutParams(0, 1, 1f))
+            // MATCH_PARENT, like the tile beside it: a child of another height makes the row as low as that child, and the last tile (הגדרות) as low as the row
+            if (list.size % 2 == 1) row!!.addView(View(act), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         } else list.forEach { e -> col.addView(listRow(e), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = ui.dp(3) }) }
 
         if (ui.showKeys && look == null) frame.addView(ui.softkeys("תפריט", "פתיחה", "יציאה"))
