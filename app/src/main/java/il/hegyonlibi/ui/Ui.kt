@@ -302,9 +302,21 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
             text = s; gravity = g; typeface = faceBold; textDirection = View.TEXT_DIRECTION_RTL
             setTextColor(t.barText); size(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, subSp, resources.displayMetrics))
         }
-        addView(k(if (menuLeft) menu else back, Gravity.LEFT or Gravity.CENTER_VERTICAL), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        // on a touch screen a caption is its key: a touch on "תפריט" is the menu key, on "חזרה" the back key
+        fun press(v: TextView, code: Int) {
+            if (v.text.isNullOrEmpty() || !Device.touch(ctx)) return
+            val a = ctx as? android.app.Activity ?: return
+            v.isClickable = true
+            v.setOnClickListener {
+                if (code == KeyEvent.KEYCODE_BACK) { @Suppress("DEPRECATION") a.onBackPressed() }
+                else { a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code)); a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code)) }
+            }
+        }
+        val left = k(if (menuLeft) menu else back, Gravity.LEFT or Gravity.CENTER_VERTICAL).also { press(it, if (menuLeft) KeyEvent.KEYCODE_MENU else KeyEvent.KEYCODE_BACK) }
+        val right = k(if (menuLeft) back else menu, Gravity.RIGHT or Gravity.CENTER_VERTICAL).also { press(it, if (menuLeft) KeyEvent.KEYCODE_BACK else KeyEvent.KEYCODE_MENU) }
+        addView(left, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addView(k(middle, Gravity.CENTER), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f))
-        addView(k(if (menuLeft) back else menu, Gravity.RIGHT or Gravity.CENTER_VERTICAL), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        addView(right, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     }
 
     // ---------- page frame ----------
