@@ -201,7 +201,8 @@ object Catalog {
                 val service = id.removePrefix(OnShabbat.PREFIX)
                 val f = OnShabbat.next(day.day) { Siddur.table.flagsFor(it, Siddur.profile(p, day.place)) } ?: return null
                 r = if (service == KABBALAT_SHABBAT) kabbalatShabbat(p, f) else Siddur.services.render(p.nusach, service, f)
-                title = titleOf(ctx, id)
+                // "שבת" first: at the end of the title it would be cut on a small screen
+                title = if (service == KABBALAT_SHABBAT) titleOf(ctx, id) else "שבת · ${titleOf(ctx, service)}"
             }
             id.startsWith("x:") -> {
                 val x = id.removePrefix("x:")
