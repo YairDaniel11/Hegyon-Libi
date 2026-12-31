@@ -14,6 +14,8 @@ import android.widget.FrameLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import il.hegyonlibi.data.Prefs
+import il.hegyonlibi.engine.Rites
+import il.hegyonlibi.prayer.OnShabbat
 import il.hegyonlibi.prayer.OpenRequest
 import il.hegyonlibi.ui.Audit
 import il.hegyonlibi.ui.HomePage
@@ -399,7 +401,8 @@ class MainActivity : Activity() {
 
     /**
      * A prayer named by the request, or a section: looked for in the prayer said now first
-     * ("עלינו לשבח" at night opens the one of ערבית), then in the others of the day.
+     * ("עלינו לשבח" at night opens the one of ערבית), then in the others of the day, and then in
+     * those of שבת ("נשמת כל חי" on a weekday), which are said to be of שבת.
      */
     fun openRequest(req: OpenRequest) {
         val day = day()
@@ -415,12 +418,21 @@ class MainActivity : Activity() {
                 val i = OpenRequest.matchLabel(req.section!!, o.rendered.sections)
                 if (i >= 0) { found = svc to o.rendered.sections[i]; break }
             }
+            // "current" is of a row or a widget of the app itself: only the prayer of this hour
+            if (found == null && req.prayer != "current") for (id in OnShabbat.ids(prayer, prefs.nusach)) {
+                val o = runCatching { Catalog.open(this, prefs, day, id) }.getOrNull() ?: continue
+                if (OpenRequest.place(req.section!!, o.rendered) >= 0) { found = id to req.section; break }
+            }
             android.util.Log.i("hegyon", "[hegyon] request prayer=${req.prayer} section=${req.section} found=$found")
             runOnUiThread {
                 when {
-                    found != null -> open(found!!.first, found!!.second)
+                    found != null -> {
+                        open(found!!.first, found!!.second)
+                        if (found!!.first.startsWith(OnShabbat.PREFIX)) ui.toast("לא מהתפילות של היום: ${Catalog.titleOf(this, found!!.first)}", long = true)
+                    }
                     prayer != null -> { open(prayer); ui.toast("לא מצאתי את \"${req.section}\" בתפילה הזו") }
-                    else -> ui.toast("לא מצאתי את \"${req.section}\"")
+                    else -> ui.toast("לא מצאתי את \"${req.section}\" בנוסח ${Rites.name(prefs.nusach)}, לא בתפילות היום ולא בתפילות שבת" +
+                        if (prefs.nusach in Rites.PARTIAL) ". חלק מתפילות השבת חסרות בנוסח הזה" else "", long = true)
                 }
             }
         }

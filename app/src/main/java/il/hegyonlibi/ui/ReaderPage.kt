@@ -230,11 +230,15 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         if (!restored) {
             restored = true
             val target = section?.let { s -> il.hegyonlibi.prayer.OpenRequest.matchLabel(s, o.rendered.sections) }?.takeIf { it >= 0 }
+            // in a prayer of שבת, also a passage with no heading of its own
+            val passage = section?.takeIf { target == null && id.startsWith(il.hegyonlibi.prayer.OnShabbat.PREFIX) }
+                ?.let { s -> il.hegyonlibi.prayer.OpenRequest.place(s, o.rendered) }?.takeIf { it >= 0 }
             // the book of תהילים goes on from where it was; a prayer only if the settings ask for it
-            val left = if (target == null && (p.resume || id == il.hegyonlibi.prayer.Tehillim.ID_ALL)) p.position(key())
+            val left = if (target == null && passage == null && (p.resume || id == il.hegyonlibi.prayer.Tehillim.ID_ALL)) p.position(key())
                 ?.takeIf { (it.third == dayKey || id == il.hegyonlibi.prayer.Tehillim.ID_ALL || id.startsWith("mine:")) && it.first < o.rendered.items.size } else null
             when {
                 target != null -> toItem(o.rendered.nav[target])
+                passage != null -> toItem(passage)
                 left != null -> jump(pos(left.first), left.second)
                 // the section chosen in the settings; on a day without it, the beginning
                 else -> p.startOf(id)?.let { (name, nth) -> Sections.find(o.rendered.sections, name, nth) }?.takeIf { it > 0 }?.let { toItem(o.rendered.nav[it]) }

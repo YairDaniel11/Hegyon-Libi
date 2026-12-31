@@ -118,6 +118,21 @@ data class OpenRequest(val prayer: String?, val section: String?) {
             return -1
         }
 
+        /** The item where [said] begins: under a heading of its name, else the first passage that begins with these words; or -1. */
+        fun place(said: String, r: il.hegyonlibi.engine.Rendered): Int {
+            val i = matchLabel(said, r.sections)
+            if (i >= 0) return r.nav[i]
+            val k = key(said)
+            if (' ' !in k) return -1
+            return r.items.indexOfFirst { it.type != il.hegyonlibi.engine.Item.INSTRUCTION && it.lines.any { l -> begins(l, k) } }
+        }
+        private val TAG = Regex("<[^>]*>")
+        /** The words [k] at the beginning of [line], or after one word (the source has some first words twice). */
+        private fun begins(line: String, k: String): Boolean {
+            val t = key(line.replace(TAG, "").replace('־', ' ')) + " "
+            return t.startsWith("$k ") || t.substringAfter(' ').startsWith("$k ")
+        }
+
         /** Something the app opens as a whole, by its name ("ערבית", "תפילת הדרך", "תהילים יומי"), or null. */
         fun idByName(said: String): String? {
             serviceId(said)?.let { if (it != "current") return it }

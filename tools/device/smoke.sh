@@ -304,6 +304,15 @@ news2() {
   $A shell date -s 20261229.130000 >/dev/null; setp nusach=ashkenaz teamim=none; key 9 4; key 10 2; key 9 1; key 9 1; key 9 1; for i in 1 2 3 4 5; do texts | grep "אפיים\|שומר ישראל\|תתקבל"; key 9 1; done | awk '!x[$0]++' | cut -c1-60; $A shell date -s "$now" >/dev/null
   usual
 }
+# ---- a section of שבת asked for on a weekday ----
+ask() { $A logcat -c; $A shell "am start -a il.ozerishi.action.OPEN_ITEM -n il.hegyonlibi/.MainActivity --es source ozer --es id '$1'" >/dev/null 2>&1; sleep 1.5; [ -n "${2:-}" ] && see "$2"; sleep 5
+  echo "  $1: $($A logcat -d | tr -d '\r' | grep -o "found=.*\|\[hegyon\] [a-z:_]* begins.*" | tr '\n' ' ')"; texts | head -4 | cut -c1-90; }
+request() {
+  real; step "a section of שבת on a weekday: opened there and said to be of שבת; today's come first; what the rite lacks is not found"; $A shell date -s 20261231.100000 >/dev/null
+  local n; for n in ashkenaz hagra sfard edot_mizrach teiman_baladi; do echo " $n"; setp nusach=$n style=clean mode=light teamim=none; ask "section=נשמת כל חי" "95-nishmat-$n"; ask "section=לכה דודי" "95-lecha-$n"; done
+  setp nusach=ashkenaz style=clean mode=light; ask "section=עלינו לשבח"; ask "prayer=shacharit&section=נשמת כל חי"; ask "prayer=mincha&section=נשמת כל חי"; ask "prayer=maariv"
+  echo "  the row of עלינו on the home page:"; item "sec:עלינו לשבח" 5; texts | head -3; key 4 2; crashes; usual
+}
 # ---- נוסח הגר"א ----
 # reads a whole prayer on the screen: "date key" and the words that have to be there and that may not
 reads() { local i a="" b; $A shell date -s $1 >/dev/null; setp nusach=${RITE:-hagra} style=clean mode=light fontSize=12 teamim=none divineName=source; $A logcat -c; key $2 5; rm -rf "$OUT/w"; mkdir -p "$OUT/w"
@@ -341,8 +350,8 @@ hagra() {
   RITE=ashkenaz reads 20261223.090000 8 "ומושב יקרו|תאבד|לשם יחוד|ויאמר דוד אל גד" "רק אם סח ביניהן|והפשיט את העלה|אומר לבדו עד"
   usual
 }
-case "${SMOKE:-full}" in news*|hagra)
-  case $SMOKE in news1) news; drafts;; news2) news2;; news4) news4;; hagra) hagra;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
+case "${SMOKE:-full}" in news*|hagra|request)
+  case $SMOKE in news1) news; drafts;; news2) news2;; news4) news4;; hagra) request; hagra;; request) request;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
 esac
 if [ "${SMOKE:-full}" = short ]; then
   bars

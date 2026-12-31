@@ -16,6 +16,7 @@ import il.hegyonlibi.engine.Rites
 import il.hegyonlibi.engine.Services
 import il.hegyonlibi.engine.Sections
 import il.hegyonlibi.engine.Sick
+import il.hegyonlibi.prayer.OnShabbat
 import il.hegyonlibi.prayer.Tehillim
 import il.hegyonlibi.util.LocalDate
 import il.hegyonlibi.zmanim.NextTime
@@ -193,12 +194,14 @@ object Catalog {
                 title = "סליחות"
             }
             id == KABBALAT_SHABBAT -> {
-                if (!Rites.has(p.nusach, "kabbalat_shabbat")) return null
-                // a part of ערבית: by the flags of the night, and what needs ten is left out without a minyan
-                val item = Siddur.extras.item("kabbalat_shabbat") ?: return null
-                r = Siddur.services.renderSegs(Siddur.lib.segs("extras/${item.id}/${Siddur.extras.nusachFor(item, p.nusach)}") ?: return null,
-                    day.nightFlags ?: return null, null)
-                title = item.title
+                r = kabbalatShabbat(p, day.nightFlags ?: return null)
+                title = titleOf(ctx, id)
+            }
+            id.startsWith(OnShabbat.PREFIX) -> {
+                val service = id.removePrefix(OnShabbat.PREFIX)
+                val f = OnShabbat.next(day.day) { Siddur.table.flagsFor(it, Siddur.profile(p, day.place)) } ?: return null
+                r = if (service == KABBALAT_SHABBAT) kabbalatShabbat(p, f) else Siddur.services.render(p.nusach, service, f)
+                title = titleOf(ctx, id)
             }
             id.startsWith("x:") -> {
                 val x = id.removePrefix("x:")
@@ -217,6 +220,13 @@ object Catalog {
         }
         if (r == null || r.items.isEmpty()) return null
         return Opened(id, title, Sections.withStart(withName(Passages.arrange(r, weekday), dn)))
+    }
+
+    /** A part of ערבית: by the flags of the night, and what needs ten is left out without a minyan. */
+    private fun kabbalatShabbat(p: Prefs, night: DayFlags): Rendered? {
+        if (!Rites.has(p.nusach, "kabbalat_shabbat")) return null
+        val item = Siddur.extras.item("kabbalat_shabbat") ?: return null
+        return Siddur.lib.segs("extras/${item.id}/${Siddur.extras.nusachFor(item, p.nusach)}")?.let { Siddur.services.renderSegs(it, night, null) }
     }
 
     /** A passage the user wrote: a line that starts with "#" is a heading. */
@@ -245,6 +255,8 @@ object Catalog {
     /** What [id] is called, for menus and widgets. */
     fun titleOf(ctx: Context, id: String): String = when {
         id in Siddur.SERVICE_NAMES -> Siddur.SERVICE_NAMES[id]!!
+        id == OnShabbat.PREFIX + KABBALAT_SHABBAT -> titleOf(ctx, KABBALAT_SHABBAT)
+        id.startsWith(OnShabbat.PREFIX) -> titleOf(ctx, id.removePrefix(OnShabbat.PREFIX)) + " של שבת"
         id == "now" -> "התפילה עכשיו"
         id == "omer" -> "ספירת העומר"
         id == "slichot" -> "סליחות"

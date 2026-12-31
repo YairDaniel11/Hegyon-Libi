@@ -595,7 +595,8 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
     fun confirm(title: String, message: String, okLabel: String, onOk: () -> Unit): Dialog =
         dialog(title, note(message), okLabel, { onOk(); true })
 
-    fun toast(s: String) = android.widget.Toast.makeText(ctx, s, android.widget.Toast.LENGTH_SHORT).show()
+    fun toast(s: String, long: Boolean = false) =
+        android.widget.Toast.makeText(ctx, s, if (long) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT).show()
 
     fun hideKeyboard(v: View) {
         (ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(v.windowToken, 0)
