@@ -24,6 +24,15 @@ function index(raw) {
   p.push(raw.length);
   return { b: b.join(''), p };
 }
+/** The tags of [x] that open or close outside of it: they stay when its words go, or the small writing of "קהל:" would go on over the words after it. */
+function loose(x) {
+  const open = [], out = [];
+  for (const t of x.match(/<\/?[a-z]+>/g) || []) {
+    if (t === '<br>') continue;
+    if (t[1] !== '/') open.push(t); else if (open.length) open.pop(); else out.push(t);
+  }
+  return out.concat(open).join('');
+}
 const bare = s => index(String(s.text)).b.trim();
 /** [re] in the text of [s] becomes [to], a text or a function of the words with their vowels; [once]: only the first. Gives how many. */
 function change(s, re, to, which, once) {
@@ -40,7 +49,7 @@ function change(s, re, to, which, once) {
     while (end < raw.length && MARK.test(raw[end])) end++;
     const old = raw.slice(from, end);
     if (which && !which(old)) { at = m.index + m[0].length; continue; }
-    const now = typeof to === 'function' ? to(old) : to;
+    const now = (typeof to === 'function' ? to(old) : to) + (typeof to === 'function' ? '' : loose(old));
     raw = raw.slice(0, from) + now + raw.slice(end);
     if (now !== old) n++;
     at = m.index + index(now).b.length;
@@ -81,7 +90,16 @@ class Text {
   untag(i, t) { const c = this.segs[i].cond; if (!c.includes(t)) this.fail('no tag ' + t); c.splice(c.indexOf(t), 1); }
   one(i, re, to) { if (!change(this.segs[i], re, to, null, true)) this.fail('no place for ' + re); }
   /** In every segment that stays, the new ones too. */
-  every(re, to, which) { let n = 0; for (const s of new Set(this.done())) n += change(s, re, to, which); return n; }
+  every(re, to, which, whole) {
+    let n = 0;
+    for (const s of new Set(this.done())) {
+      const k = change(s, re, to, which);
+      // [whole]: what was a line of its own leaves no empty line
+      if (k && whole) s.text = s.text.replace(/<br>((?:\s|<\/?[a-z]+>)*?)(?=<br>)/g, '$1');
+      n += k;
+    }
+    return n;
+  }
   done() { return this.segs.flatMap((s, i) => (this.pre.get(i) || []).concat(this.out.has(i) ? [] : [s], this.post.get(i) || [])); }
 }
 const seg = (kind, text, ...cond) => ({ kind, cond, text });
@@ -111,7 +129,7 @@ const EVERYWHERE = {
     t.every(/(?<![א-ת])כרעותה/, o => 'כּ' + o.slice(1), o => !holds('כ', DAGESH)(o)) +
     t.every(/ ויתהלל ?,?(?= שמה)/, '') +
     t.every(/(?<=קדשא)\. (?=בריך הוא)/, ' ') +
-    t.every(/קהל: ?קבל ברחמים וברצון את תפלתנו: ?|קהל: ?יהי שם יהוה מברך מעתה ועד עולם: ?|קהל: ?עזרי מעם יהוה עשה שמים וארץ: ?/, '') +
+    t.every(/קהל: ?קבל ברחמים וברצון את תפלתנו: ?|קהל: ?יהי שם יהוה מברך מעתה ועד עולם: ?|קהל: ?עזרי מעם יהוה עשה שמים וארץ: ?/, '', null, true) +
     t.every(/(?<=ובעותהון )דכל (בית|\(בית\)) ישראל/, o => o.replace(new RegExp(`\\(?ב${M}*י${M}*ת${M}*\\)? `), '')),
   // [39]
   aleinu: t => {
