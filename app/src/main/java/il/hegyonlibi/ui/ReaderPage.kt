@@ -117,7 +117,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         barShown = true
         if (bare) topBox.visibility = View.GONE
 
-        list = ListView(act).apply {
+        list = TextList(act).apply {
             divider = null
             dividerHeight = 0
             isVerticalScrollBarEnabled = true

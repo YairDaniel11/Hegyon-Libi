@@ -27,7 +27,7 @@ def contrast(a, b):
 
 
 if kind == "pages":
-    # the pages that were turned, from the app's log: each has to begin at the line after the one before it ended, or (up) to end at the line before it
+    # the pages that were turned, from the app's log: each has to begin at the last line of the one before it, which is seen again, or at the line after it; up, to end at its first line or at the line before it
     rows = []
     for l in open(sys.argv[2], encoding="utf8", errors="replace"):
         m = re.search(r"\[hegyon\] page (-?1): (-?\d+) px", l)
@@ -42,7 +42,7 @@ if kind == "pages":
         (p, i, n, q, j, m), (p2, i2, n2, q2, j2, m2) = a[2], b[2]
         if b[0] > 0:
             want = (q, j + 1) if j + 1 < m else (q + 1, 0)
-            ok = (p2, i2) <= want if b is rows[-1] else (p2, i2) == want
+            ok = (p2, i2) <= want if b is rows[-1] else (p2, i2) in (want, (q, j))
         else:
             want = (p, i - 1) if i > 0 else (p - 1, None)
             ok = q2 > want[0] or (q2 == want[0] and (j2 >= want[1] if want[1] is not None else j2 == m2 - 1))

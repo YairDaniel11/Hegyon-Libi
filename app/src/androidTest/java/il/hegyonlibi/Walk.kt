@@ -125,7 +125,7 @@ class Walk : Instrumentation() {
         val t0 = SystemClock.uptimeMillis()
         // to the end
         while (pages < 1500) {
-            turn(8, quick, pages)
+            turn(8, quick, pages); if (quick && v.size == 22) disturb()
             val now = seen()
             if (now.whole == was.whole) break
             look(quick); pages++
@@ -141,7 +141,7 @@ class Walk : Instrumentation() {
         // and back
         val up = java.util.TreeSet<Int>(was.whole); var n = 0
         while (n++ < 1500) {
-            turn(2, quick, n)
+            turn(2, quick, n); if (quick && v.size == 22) disturb()
             val now = seen()
             if (now.whole == was.whole) break
             val a = was.whole.first(); val b = now.whole.last()
@@ -151,6 +151,18 @@ class Walk : Instrumentation() {
         val gone = total.filter { it !in up }
         if (gone.isNotEmpty()) fault("$rite $id ${v.name}: not seen going up: ${gone.take(5).map { "${it / 1000}:${it % 1000}" }} and in all ${gone.size}")
         say("$rite $id, ${v.name}: ${total.size} lines, $pages pages down ($again with the line again), $n up ($back); ${SystemClock.uptimeMillis() - t0} ms; drawn ${drawn.size}, smallest space $narrow px, old way off by %.1f px, a line $pitch px".format(most))
+    }
+
+    /** What an accessibility service does when it reads the screen, and a list that is laid out again: the text stays at its place. */
+    private fun disturb() {
+        fun at() = get { list.firstVisiblePosition to (list.getChildAt(0)?.top ?: 0) }
+        val was = at()
+        main { for (k in 0 until list.childCount) (list.getChildAt(k) as? PrayerText)?.let { it.setText(it.text, android.widget.TextView.BufferType.SPANNABLE) } }
+        waitForIdleSync(); SystemClock.sleep(25); waitForIdleSync()
+        if (at() != was) fault("read by a service: from $was to ${at()}")
+        main { list.getChildAt(list.childCount / 2).requestLayout() }
+        waitForIdleSync(); SystemClock.sleep(25); waitForIdleSync()
+        if (at() != was) fault("laid out again: from $was to ${at()}")
     }
 
     private fun next(a: Int): Int? = total.higher(a)
