@@ -14,6 +14,15 @@ object Rites {
     val NAMES = listOf("sfard" to "ספרד", "ashkenaz" to "אשכנז", HAGRA to "הגר\"א", "edot_mizrach" to "עדות המזרח", BALADI to "תימן (בלדי)")
     val PARTIAL = setOf(BALADI)
 
+    /** A line of the menu of the rites: a rite, or several that are chosen in a menu of their own. No id: there is no text of it yet. */
+    class Group(val label: String, val rites: List<Pair<String?, String>>)
+
+    val GROUPS = listOf(
+        Group("אשכנז", listOf("ashkenaz" to "אשכנז", HAGRA to "נוסח הגר\"א")),
+        Group("ספרד", listOf("sfard" to "ספרד")),
+        Group("עדות המזרח", listOf("edot_mizrach" to "עדות המזרח")),
+        Group("נוסח תימן", listOf(BALADI to "בלדי", null to "שאמי")))
+
     /** Whether the extra prayer [extra] belongs in [nusach]. */
     fun has(nusach: String, extra: String) = !(nusach == HAGRA && extra == "kabbalat_shabbat")
 

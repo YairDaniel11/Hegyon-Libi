@@ -313,6 +313,28 @@ request() {
   setp nusach=ashkenaz style=clean mode=light; ask "section=עלינו לשבח"; ask "prayer=shacharit&section=נשמת כל חי"; ask "prayer=mincha&section=נשמת כל חי"; ask "prayer=maariv"
   echo "  the row of עלינו on the home page:"; item "sec:עלינו לשבח" 5; texts | head -3; key 4 2; crashes; usual
 }
+# ---- the notes on 1.5 ----
+# reads whole prayers, page by page, and looks at every line (app/src/androidTest): $1 the rite
+walk() {
+  real; step "every line of the prayers of $1"; adb install -r app/build/outputs/apk/debug/app-debug.apk | tail -1; adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | tail -1
+  go() { timeout 1500 adb shell am instrument -w "$@" il.hegyonlibi.test/il.hegyonlibi.Walk 2>&1 | tr -d '\r' | grep -v "^INSTRUMENTATION_STATUS\|^$"; }
+  $A shell date -s 20261223.090000 >/dev/null; go -e rites $1 -e mode fast
+  echo "-- with real keys, short and long"; go -e rites $1 -e mode keys -e ids mincha
+  echo "-- a fast day, שבת and other pages"; $A shell date -s 20261220.090000 >/dev/null; go -e rites $1 -e mode fast -e only user -e ids shacharit,mincha
+  $A shell date -s 20270116.090000 >/dev/null; go -e rites $1 -e mode fast -e only 26 -e ids shacharit,mincha,maariv,x:birkat_hamazon,x:kriat_shema_al_hamita,x:tikkun_chatzot,teh:ch:119
+  crashes; usual; }
+notes() {
+  real; kbd; local n v; $A shell date -s 20261223.090000 >/dev/null
+  step "the menus of the rites, with the keys"; setp nusach=sfard style=clean mode=light; item page:settings 3; find "נוסח"; texts; see 97-rites; key 19 1; key 23 2; texts; see 97-ashkenaz; key 20 1; key 23 3; value nusach; texts | grep -A1 "נוסח$"
+  find "נוסח"; key 20 1; key 20 1; key 20 1; see 97-teiman-row; key 23 2; texts; see 97-teiman; key 20 1; see 97-teiman-down; tapby "שאמי"; texts | head -4; key 4 1; value nusach
+  for n in ashkenaz hagra sfard edot_mizrach teiman_baladi; do setp nusach=$n style=clean mode=light; item page:settings 3; echo "  kept: $n"; value nusach; texts | grep -A1 "נוסח$"; done
+  step "the space between the lines: in the sample and in a prayer"; for v in 7 10 14 20; do setp nusach=hagra fontSize=26 justify=true lineSpacing=$v style=clean mode=light; item page:look 3; key 20 1; key 20 1; sleep 1; see 91-sample-$v; item sec:מודים 4; key 9 4; key 11 1; key 11 1; key 15 1; see 91-prayer-$v; done
+  setp nusach=hagra fontSize=26 lineSpacing=10 style=clean mode=light; item page:look 3; see 92-look; tapby "ריווח שורות: הגדלה"; see 92-look-plus; tapby "ריווח שורות: הגדלה"; tapby "ריווח שורות: הגדלה"; see 92-look-plus-3; value lineSpacing
+  step "the places of the user's pictures"; setp nusach=hagra fontSize=22 justify=true style=clean mode=light; for v in "ברכות השחר" "שמע ישראל" "פסוקי דזמרה" "י.ג עיקרים" "שיר של יום" "עלינו"; do ask "prayer=shacharit&section=$v" "93-$(echo "$v" | md5sum | cut -c1-4)"; key 15 1; see "93-$(echo "$v" | md5sum | cut -c1-4)-2"; done
+  setp nusach=hagra fontSize=22 justify=true style=clean mode=light; ask "prayer=mincha&section=מודים דרבנן" 94-modim
+  step "the end of י\"ג עיקרים and of a prayer"; setp nusach=hagra fontSize=22 justify=true style=clean mode=light; $A logcat -c; key 8 4; key 10 2; for n in $(seq 1 12); do key 15 1; done; see 95-end; $A logcat -d | tr -d '\r' | grep "\[hegyon\] the end\|seen .* of" | tail -3
+  for v in 20 24 29; do setp nusach=ashkenaz fontSize=$v justify=true style=clean mode=light; key 10 4; key 10 2; for n in $(seq 1 14); do key 20 1; done; see 95-end-$v; done
+  usual; }
 # ---- נוסח הגר"א ----
 # reads a whole prayer on the screen: "date key" and the words that have to be there and that may not
 reads() { local i a="" b; $A shell date -s $1 >/dev/null; setp nusach=${RITE:-hagra} style=clean mode=light fontSize=12 teamim=none divineName=source; $A logcat -c; key $2 5; rm -rf "$OUT/w"; mkdir -p "$OUT/w"
@@ -321,7 +343,7 @@ reads() { local i a="" b; $A shell date -s $1 >/dev/null; setp nusach=${RITE:-ha
 hagra() {
   real
   step "נוסח הגר\"א: chosen in the settings, after אשכנז"; $A shell date -s 20261223.090000 >/dev/null
-  setp nusach=ashkenaz style=clean mode=light; item page:settings 3; find "נוסח"; texts; see 96-choose; tapby "הגר.א"; value nusach; texts | grep -A1 "נוסח" | head -3; see 96-chosen
+  setp nusach=ashkenaz style=clean mode=light; item page:settings 3; find "נוסח"; texts; see 96-choose; tapby "אשכנז"; texts; see 96-choose-2; tapby "נוסח הגר.א"; value nusach; texts | grep -A1 "נוסח" | head -3; see 96-chosen
   step "its prayers on the user's screen"; local k d
   for k in 8 9 10; do setp nusach=hagra style=clean mode=light; key $k 5; texts | head -4; see "97-hagra-$k"; done
   setp nusach=hagra style=clean mode=light; key 8 5; key 12 3; for k in 1 2 3 4 5 6 7 8 9; do texts | grep "[0-9][.] "; for d in 1 2 3 4 5; do key 20 0; done; sleep 1; done | sed 's/^[ *]*//' | awk '!x[$0]++' | tr '\n' '|'; echo; see 97-sections; key 4 1
@@ -350,8 +372,8 @@ hagra() {
   RITE=ashkenaz reads 20261223.090000 8 "ומושב יקרו|תאבד|לשם יחוד|ויאמר דוד אל גד" "רק אם סח ביניהן|והפשיט את העלה|אומר לבדו עד"
   usual
 }
-case "${SMOKE:-full}" in news*|hagra|request)
-  case $SMOKE in news1) news; drafts;; news2) news2;; news4) news4;; hagra) request; hagra;; request) request;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
+case "${SMOKE:-full}" in news*|hagra|request|walk*|notes)
+  case $SMOKE in walk1) walk ashkenaz;; walk2) walk hagra;; walk3) walk sfard;; walk4) walk edot_mizrach;; walk5) walk teiman_baladi;; notes) notes;; news1) news; drafts;; news2) news2;; news4) news4;; hagra) request; hagra;; request) request;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
 esac
 if [ "${SMOKE:-full}" = short ]; then
   bars

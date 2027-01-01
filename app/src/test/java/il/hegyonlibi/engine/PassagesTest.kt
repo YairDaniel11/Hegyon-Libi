@@ -39,11 +39,46 @@ class PassagesTest {
         }
     }
 
-    @Test fun everyWordStays() = every { where, r, a, _ ->
-        fun words(x: Rendered) = x.items.flatMap { it.lines }.joinToString(" ").split(' ').filter { it.isNotEmpty() }
-        assertEquals(where, words(r), words(a))
-        assertEquals("$where: the sections", r.sections, a.sections)
-        assertEquals("$where: each begins at an item of its own", a.nav.distinct(), a.nav)
+    /** But the title that stands a second time under its heading. */
+    @Test fun everyWordStays() {
+        val again = java.util.TreeSet<String>()
+        every { where, r, a, _ ->
+            fun words(l: List<String>) = l.joinToString(" ").split(' ').filter { it.isNotEmpty() }
+            val now = words(a.items.flatMap { it.lines })
+            var at = 0
+            var head: String? = null
+            for (x in r.items) for ((k, l) in x.lines.withIndex()) {
+                val w = words(listOf(l))
+                if (at + w.size <= now.size && now.subList(at, at + w.size) == w) {
+                    at += w.size
+                    head = if (x.type == Item.HEADER) x.lines[0] else null
+                } else {
+                    assertTrue("$where: ${l.take(60)}", head != null && k == 0 && l.length < 60)
+                    again.add("$head | $l")
+                }
+            }
+            assertEquals(where, now.size, at)
+            assertEquals("$where: the sections", r.sections, a.sections)
+            assertEquals("$where: each begins at an item of its own", a.nav.distinct(), a.nav)
+        }
+        println(again.joinToString("\n"))
+        assertTrue("מודים דרבנן | מודים דרבנן:" in again && "פסוקי דזמרה | פסוקי דזמרה" in again && "שיר של יום | שיר של יום" in again)
+        // words of the prayer are not a title
+        assertTrue(again.none { it.startsWith("ברוך הבא |") })
+    }
+
+    /** A user's note: an empty line around "שעשה לי כל צרכי", and none between the other blessings. */
+    @Test fun noSpaceInTheMorningBlessings() {
+        var seen = 0
+        every { where, _, a, _ ->
+            for (i in 1 until a.items.size) {
+                val (p, x) = a.items[i - 1] to a.items[i]
+                if (p.type == Item.PRAYER && x.type == Item.PRAYER && Regex("שעשה לי כל צרכי|המכין מצעדי גבר|אוזר ישראל").containsMatchIn(Text.plain(p.lines.last())) &&
+                    Text.plain(x.lines[0]).startsWith("ברוך אתה") && Text.plain(x.lines[0]).length < 90) { assertEquals("$where: ${x.lines[0]}", Item.NO_GAP, x.gap) }
+                if (x.lines.any { Text.plain(it).contains("שעשה לי כל צרכי") }) seen++
+            }
+        }
+        assertTrue("$seen", seen > 50)
     }
 
     /** What a user saw: a space after each part of "אתה חונן", and none in the blessing after it. */

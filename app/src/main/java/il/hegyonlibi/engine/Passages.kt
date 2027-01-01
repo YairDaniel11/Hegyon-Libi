@@ -7,7 +7,8 @@ package il.hegyonlibi.engine
  * a space inside it in one place and none in another. Here
  *  - what goes on is one item: pieces of a sentence, and the parts of one blessing of the עמידה;
  *  - between passages there is always the same space ([Item.PARAGRAPH]), whatever their length;
- *  - verses and lines of a piyut follow each other with no space.
+ *  - verses, lines of a piyut and the short blessings of ברכות השחר follow each other with no space;
+ *  - a heading is written once: the source has the same title again as an instruction under it.
  * No word, vowel or mark is changed, and an addition of the day keeps its own box.
  */
 object Passages {
@@ -16,7 +17,7 @@ object Passages {
         val sizes = r.items.filter { said(it.type) }.map { letters(it.lines) }.sorted()
         // a text that was cut where the lines of a narrow book ended
         val pieces = sizes.size >= 20 && sizes[sizes.size / 2] < 20
-        val blocks = join(r.items, pieces)
+        val blocks = join(once(r.items), pieces)
         val gaps = gaps(blocks)
         val items = ArrayList<Item>(blocks.size)
         /** The item that each item of [r] went into. */
@@ -42,6 +43,13 @@ object Passages {
         return Rendered(items, r.nav.map { at[it] }, r.start)
     }
 
+    /** Does the line of [s] that begins at [at] begin with a number in letters ("ח. אני מאמין")? */
+    fun numbered(s: CharSequence, at: Int): Boolean {
+        var i = at
+        while (i < s.length && i < at + 4 && (s[i] in 'א'..'ת' || s[i] == '"' || s[i] == '\'')) i++
+        return i in at + 1..at + 3 && i + 1 < s.length && (s[i] == '.' || s[i] == ')') && s[i + 1] == ' '
+    }
+
     private class Block(val type: Char, val lines: MutableList<String>, val from: Int, val apart: Boolean) {
         var letters = 0
         /** Verses with te'amim have a font of their own. */
@@ -53,6 +61,42 @@ object Passages {
 
     private fun said(t: Char) = t == Item.PRAYER || t == Item.SPECIAL
     private fun letters(l: List<String>) = l.sumOf { s -> s.count { it in 'א'..'ת' } }
+
+    // ---------- one title, not two ----------
+
+    /** Without the titles that stand again, small, right under the heading (an empty item stays in their place). */
+    private fun once(items: List<Item>): List<Item> {
+        var out: ArrayList<Item>? = null
+        var head: Item? = null
+        for ((i, x) in items.withIndex()) {
+            if (x.type == Item.HEADER) { head = x; continue }
+            val h = head ?: continue
+            if (x.lines.isEmpty()) continue
+            head = null
+            if (x.type == Item.NOTE) continue
+            if (x.type != Item.INSTRUCTION && !(said(x.type) && x.lines[0].length < 60)) continue
+            val line = key(x.lines[0])
+            val same = line == key(h.lines.firstOrNull() ?: "") || (x.type == Item.INSTRUCTION && key(h.lines.firstOrNull() ?: "") to line in SAME)
+            // words of the prayer itself ("ברוך הבא") are not a title: only what is in bold, or alone and without its vowels
+            if (!same || (said(x.type) && x.lines[0].any { it in '\u05B0'..'\u05BC' } && !titled(x.lines[0]))) continue
+            (out ?: ArrayList(items).also { out = it })[i] = x.with(x.lines.drop(1))
+            if (x.lines.size == 1) head = h
+        }
+        return out ?: items
+    }
+
+    private fun titled(l: String) = l.startsWith("<b>") && l.endsWith("</b>")
+
+    /** A heading, and the other words by which the source calls the same thing under it. */
+    private val SAME: Set<Pair<String, String>> by lazy {
+        listOf("עמידה" to "תפילת העמידה", "עמידה" to "תפילת עמידה", "מוסף" to "תפילת העמידה", "איזהו מקומן" to "פרק איזהו מקומן",
+            "קדושה" to "קדושה בחזרת הש\"ץ", "קדושה" to "לחזרת הש\"ץ", "ברכת כהנים" to "ברכת כהנים לחזרת הש\"ץ", "הבדלה" to "סדר הבדלה",
+            "המפיל" to "ברכת המפיל", "ברכת המזון לברית מילה" to "ברכת המזון לסעודת ברית מילה", "ברכת המזון" to "ברכת המזון לסעודת ברית מילה",
+            "זימון לסעודת חתן וכלה בסעודת המשתה" to "זימון לסעודת נישואין בשבעת ימי המשתה",
+            "י\"ג עיקרים" to "שלשה עשר עקרים", "סדר הקטורת" to "קטרת הסמים", "רבי ישמעאל אומר" to "ברייתא דרבי ישמעאל",
+            "עטיפה בטלית" to "סדר לבישת טלית גדול", "קריאת שמע וברכותיה" to "ברכות קריאת שמע",
+            "פתיחת אליהו" to "פתיחת אליהו הנביא זכור לטוב", "וידוי לעיו\"כ" to "סדר וידוי לערב יום הכיפורים").map { (a, b) -> key(a) to key(b) }.toSet()
+    }
 
     // ---------- pieces of one sentence ----------
 
@@ -128,6 +172,7 @@ object Passages {
                 val line = b[k].lines[0]
                 val first = key(b[k].lines.take(2).joinToString(" ") { it.take(160) })
                 out[k] = when {
+                    morning(b[k - 1].last) && morning(line) -> none
                     b[k].apart -> apart
                     amidah[k] -> if (OPENINGS.any { first.startsWith(it) }) apart else inside
                     CONTINUES.any { first.startsWith(it) } -> none
@@ -159,6 +204,12 @@ object Passages {
         return b.toString()
     }
 
+    /** One of the short blessings of ברכות השחר. */
+    private fun morning(line: String): Boolean {
+        val k = key(line.take(200))
+        return k.startsWith(BLESSING) && k.length < 2 * SHORT && MORNING.any { k.contains(it) }
+    }
+
     private fun title(b: Block) = b.letters in 1..24 && b.lines.size == 1 && b.last.startsWith("<b>") && b.last.indexOf("</b>") == b.last.length - 4 && !ends(b.last)
 
     /** Is [k] between two of three or more short lines in a row ("אנא בכח")? */
@@ -180,6 +231,11 @@ object Passages {
     private val CONTINUES = listOf("חנון ורחום יהוה ארך אפים וגדל חסד", "פותח את ידך ומשביע לכל חי רצון צדיק",
         // יעלה ויבוא, after the name of the day
         "זכרנו יהוה אלהינו בו לטובה").map { key(it) }
+
+    private val BLESSING = key("ברוך אתה")
+    private val MORNING = listOf("לשכוי בינה", "שלא עשני גוי", "שלא עשני עבד", "שלא עשני אשה", "שלא עשני שפחה", "שעשני כרצונו", "פוקח עורים", "פוקח עוורים",
+        "מלביש ערמים", "מלביש ערומים", "מתיר אסורים", "זוקף כפופים", "רוקע הארץ על המים", "המכין מצעדי גבר", "שעשה לי כל צרכי",
+        "אוזר ישראל בגבורה", "עוטר ישראל בתפארה", "הנותן ליעף כח", "המעביר שנה").map { key(it) }
 
     /** How the blessings of the עמידה begin, in the three nusachim, on a weekday, שבת and יום טוב. */
     private val OPENINGS = listOf(

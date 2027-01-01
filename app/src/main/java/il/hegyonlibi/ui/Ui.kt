@@ -419,10 +419,10 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
 
     /**
      * Pick one item from a list. The current item has a background of its own ([Theme.chosen]) and the focus. [numbered]: each has
-     * its number, and typing it on the keys picks it (a number of two digits: one after the other).
+     * its number, and typing it on the keys picks it (a number of two digits: one after the other). [off]: gray, not to be chosen.
      */
     fun choose(title: String?, items: List<CharSequence>, selected: Int = -1, subs: List<String?>? = null,
-               numbered: Boolean = false, onPick: (Int) -> Unit): Dialog {
+               numbered: Boolean = false, off: Set<Int> = emptySet(), onPick: (Int) -> Unit): Dialog {
         val list = vertical()
         var d: Dialog? = null
         var focus: View? = null
@@ -433,6 +433,8 @@ class Ui(val ctx: Context, val t: Theme, val showKeys: Boolean = true, val menuL
                 d?.dismiss(); onPick(i)
             }
             if (i == selected) r.isSelected = true
+            // seen, and can not be chosen: the arrows pass over it
+            if (i in off) { r.alpha = 0.45f; r.isFocusable = false; r.isClickable = false; r.setOnClickListener(null); r.isClickable = false }
             list.add(r, bottom = 3)
             if (i == selected || (selected < 0 && i == 0)) focus = r
         }

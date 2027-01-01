@@ -131,7 +131,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             tag = "reader"
             // room after the end, so the last sections can also come to the top of the screen
-            setPadding(ui.dp(12), edge(true) + ui.dp(4), ui.dp(12), (act.resources.displayMetrics.heightPixels * 0.55f).toInt())
+            setPadding(ui.dp(12 - PrayerText.AIR), edge(true) + ui.dp(4), ui.dp(12 - PrayerText.AIR), (act.resources.displayMetrics.heightPixels * 0.55f).toInt())
             clipToPadding = false
         }
         list.setOnScrollListener(object : AbsListView.OnScrollListener {
@@ -329,6 +329,9 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
 
     // ---------- the text ----------
 
+    /** A space after the tag that a passage begins with: its first line would begin further in than the others. */
+    private val LEAD = Regex("^((?:<[^>]*>)+) +")
+
     private inner class Adapter(val items: List<Item>) : BaseAdapter() {
         private val texts = arrayOfNulls<CharSequence>(items.size)
         private val accents = arrayOfNulls<Boolean>(items.size)
@@ -344,7 +347,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         override fun getView(i: Int, convert: View?, parent: ViewGroup?): View {
             val tv = (convert as? PrayerText) ?: PrayerText.make(act)
             val it = items[i]
-            val text = texts[i] ?: Fonts.fit(p.font, it.text).let { s -> if (s.indexOf('<') >= 0 || s.indexOf('&') >= 0) Html.fromHtml(s.replace("\n", "<br>")) else s }
+            val text = texts[i] ?: Fonts.fit(p.font, it.text).let { s -> if (s.startsWith("<")) s.replace(LEAD, "$1") else s }.let { s -> if (s.indexOf('<') >= 0 || s.indexOf('&') >= 0) Html.fromHtml(s.replace("\n", "<br>")) else s }
                 .let { s -> if (it.type == Item.HEADER && it.lines.size > 1) PrayerText.withSub(s) else s }
                 .also { t -> texts[i] = t }
             val te = accents[i] ?: Teamim.has(text).also { h -> accents[i] = h }
@@ -371,9 +374,21 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
     private fun edge(bar: Boolean) = if (bare) 0 else (if (bar) barH else 0) + ui.dp(3)
 
     /** A few lines: a quarter of what is seen. The text goes on as long as the key is held. */
-    private fun step(dir: Int) { paging = false; glide.press(dir, viewH() / 4, viewH() * 9 / 10); roll() }
+    private fun step(dir: Int) {
+        paging = false
+        var px = viewH() / 4
+        // the end of the prayer does not stay on the edge of the screen
+        if (dir > 0 && glide.ahead == 0) endAfter(px)?.let { (end, line) -> if (end - px <= list.height) px = maxOf(px, Turn.after(end, 2 * line, list.height)) }
+        glide.press(dir, px, viewH() * 9 / 10)
+        roll()
+    }
 
-    /** A page, by the lines that are on the screen ([Turn]): what was cut at the bottom is the first line of the next one. */
+    /** A key that turns pages is held: another page only after a good while, and then one after the other. A press that is a little long is one page. */
+    private fun pageAgain(dir: Int, e: KeyEvent) {
+        if (e.eventTime - e.downTime > 900 && !glide.moving && android.os.SystemClock.uptimeMillis() - restedAt > 450) page(dir)
+    }
+
+    /** A page, by the lines that are on the screen ([Turn]): the last one that was seen whole is the first line of the next page. One press, one page: it does not go on while the key is held. */
     private fun page(dir: Int) {
         if (list.childCount == 0) return
         // a second press before the first page has come to its place: from that place on
@@ -387,20 +402,32 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
             val more = list.lastVisiblePosition < list.count - 1
             val px = Turn.down(tops, bottoms, now, then, list.height, if (more) list.getChildAt(list.childCount - 1).bottom else null)
             if (px == 0 && !more) { afterTheEnd(); return }
-            px
+            endAfter(px)?.let { (end, line) -> Turn.room(tops, bottoms, px, then, list.height, end, 2 * line) } ?: px
         } else up(now, then)
         android.util.Log.i("hegyon", "[hegyon] page $dir: $px px, edge $now to $then of ${list.height}")
         if (px == 0) return
         if (hides && !bare && list.canScrollVertically(dir)) bar(dir < 0)
         paging = true
-        glide.press(dir, px, viewH() * 2)
+        glide.press(dir, px, 0)
+        glide.release()
         roll()
     }
 
-    /** The last line does not stay on the edge of the screen: an empty line is seen under it, and so it is clear that this is the end. */
+    /** The bottom of the last line of the prayer, from the top of the list as it is now, and the height of a line, if [px] more bring it to be laid out. Goes there and comes back before anything is drawn. */
+    private fun endAfter(px: Int): Pair<Int, Int>? {
+        measuring = true
+        val gone = shift(px)
+        val last = (list.getChildAt(list.childCount - 1) as? TextView)?.takeIf { list.lastVisiblePosition == list.count - 1 && it.layout != null }
+        val end = last?.let { lines().second.lastOrNull() }?.let { it + gone to last.lineHeight }
+        shift(-gone)
+        measuring = false
+        return end
+    }
+
+    /** The last line does not stay on the edge of the screen: two empty lines are seen under it, and so it is clear that this is the end. */
     private fun afterTheEnd() {
-        val last = list.getChildAt(list.childCount - 1) as? TextView ?: return
-        val px = Turn.after(last.bottom, last.lineHeight, list.height)
+        val (end, line) = endAfter(0) ?: return
+        val px = Turn.after(end, 2 * line, list.height)
         android.util.Log.i("hegyon", "[hegyon] the end: $px px more")
         if (px == 0) return
         paging = false
@@ -414,14 +441,19 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         val (tops, bottoms) = lines()
         val first = list.getChildAt(0)
         if (list.firstVisiblePosition == 0 && first.top >= now - Turn.SLACK) return 0
-        val px = Turn.up(tops, bottoms, now, list.height, first.top)
         measuring = true
-        val gone = -shift(-px)
-        val back = Turn.trim(lines().first, then)
-        shift(gone)
+        var turn = 1
+        for (again in booleanArrayOf(true, false)) {
+            val px = Turn.up(tops, bottoms, now, then, list.height, first.top, again)
+            val gone = -shift(-px)
+            val back = Turn.trim(lines().first, then)
+            shift(gone)
+            // at the beginning there is nothing to give back
+            turn = if (gone < px) gone else (gone - back).coerceAtLeast(1)
+            if (gone < px || turn > then - now + Turn.SLACK) break
+        }
         measuring = false
-        // at the beginning there is nothing to give back
-        return if (gone < px) gone else (gone - back).coerceAtLeast(1)
+        return turn
     }
 
     /** The tops and the bottoms of the lines that are laid out, from the top of the list. */
@@ -456,12 +488,6 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         return px - left
     }
 
-    /** A key that turns pages is let go after it was held: the text comes to rest with a whole line at the top. */
-    private fun letGo() {
-        val dir = glide.dir
-        glide.release(if (paging && glide.free) Turn.rest(lines().first, edge(barShown), dir, maxOf(ui.dp(4), dir * glide.out)) else 0)
-    }
-
     /** Going there and back to measure: nothing of it is seen. */
     private var measuring = false
     /** The movement under way is that of pages. */
@@ -475,7 +501,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
             val tv = list.getChildAt(k) as? TextView ?: continue
             val l = tv.layout ?: continue
             val y = tv.top + tv.extendedPaddingTop
-            for (i in 0 until l.lineCount) if (y + l.getLineTop(i) >= from && y + l.getLineBaseline(i) + tv.paint.fontMetricsInt.descent <= list.height + Turn.SLACK) {
+            for (i in 0 until l.lineCount) if (y + l.getLineTop(i) >= from && y + l.getLineBaseline(i) + tv.paint.fontMetricsInt.descent <= list.height) {
                 b = "${list.firstVisiblePosition + k}:$i/${l.lineCount}"
                 if (a == "none") a = b
             }
@@ -484,6 +510,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
     }
 
     private val glide = Glide()
+    private var restedAt = 0L
     private var rolling = false
     private var frameAt = 0L
     /** For the log: frames, those that came late, the longest wait and the longest work in one of them. */
@@ -522,6 +549,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
 
     private fun rest() {
         rolling = false
+        restedAt = android.os.SystemClock.uptimeMillis()
         if (paging) android.util.Log.i("hegyon", "[hegyon] seen ${seenLines()} of ${list.count}, bar=$barShown")
         android.util.Log.i("hegyon", "[hegyon] rolled $moved px in $frames frames, $late late, longest %.0f ms, heaviest work %.1f ms".format(java.util.Locale.US, longest, heaviest / 1e6))
     }
@@ -672,10 +700,10 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         val first = down && e.repeatCount == 0
         when (k) {
             // a held key: the first press starts, and the text goes on until the key is up (Glide)
-            KeyEvent.KEYCODE_DPAD_DOWN -> { if (first) { if (auto) speed(1) else if (p.arrowsPage) page(1) else step(1) } else if (!down) letGo(); return true }
-            KeyEvent.KEYCODE_DPAD_UP -> { if (first) { if (auto) speed(-1) else if (p.arrowsPage) page(-1) else step(-1) } else if (!down) letGo(); return true }
-            KeyEvent.KEYCODE_8 -> { if (first) { if (p.arrowsPage) step(1) else page(1) } else if (!down) letGo(); return true }
-            KeyEvent.KEYCODE_2 -> { if (first) { if (p.arrowsPage) step(-1) else page(-1) } else if (!down) letGo(); return true }
+            KeyEvent.KEYCODE_DPAD_DOWN -> { if (first) { if (auto) speed(1) else if (p.arrowsPage) page(1) else step(1) } else if (down && !auto && p.arrowsPage) pageAgain(1, e) else if (!down) glide.release(); return true }
+            KeyEvent.KEYCODE_DPAD_UP -> { if (first) { if (auto) speed(-1) else if (p.arrowsPage) page(-1) else step(-1) } else if (down && !auto && p.arrowsPage) pageAgain(-1, e) else if (!down) glide.release(); return true }
+            KeyEvent.KEYCODE_8 -> { if (first) { if (p.arrowsPage) step(1) else page(1) } else if (down && !p.arrowsPage) pageAgain(1, e) else if (!down) glide.release(); return true }
+            KeyEvent.KEYCODE_2 -> { if (first) { if (p.arrowsPage) step(-1) else page(-1) } else if (down && !p.arrowsPage) pageAgain(-1, e) else if (!down) glide.release(); return true }
             // the text goes from right to left: the keys on the left (◀, 4) go on, those on the right go back
             KeyEvent.KEYCODE_4, KeyEvent.KEYCODE_DPAD_LEFT -> { if (first) section(1); return true }
             KeyEvent.KEYCODE_6, KeyEvent.KEYCODE_DPAD_RIGHT -> { if (first) section(-1); return true }
@@ -699,7 +727,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
             KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_UP -> {
                 val dir = if (k == KeyEvent.KEYCODE_VOLUME_DOWN) 1 else -1
                 when (p.volumeKeys) {
-                    "page" -> { if (first) page(dir) else if (!down) letGo(); return true }
+                    "page" -> { if (first) page(dir) else if (down) pageAgain(dir, e); return true }
                     "scroll", "speed" -> {
                         // up: start, or faster; down: slower
                         if (first) { if (!auto) { if (dir < 0) startAuto() } else speed(-dir) }
@@ -784,7 +812,6 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
                     ev.y < h / 3f -> page(-1)
                     ev.y > h * 2 / 3f -> page(1)
                 }
-                glide.release()
                 return true
             }
         })

@@ -5,6 +5,7 @@ import il.hegyonlibi.MainActivity
 import il.hegyonlibi.Quiet
 import il.hegyonlibi.Reminders
 import il.hegyonlibi.engine.DivineName
+import il.hegyonlibi.engine.Rites
 import il.hegyonlibi.engine.Teamim
 import il.hegyonlibi.prayer.Tehillim
 import il.hegyonlibi.util.Gematria
@@ -12,6 +13,18 @@ import il.hegyonlibi.zmanim.Place
 
 class SettingsPage(act: MainActivity) : ListPage(act, "הגדרות") {
     override val keys get() = Triple("שינוי", "", "חזרה")
+
+    /** The rites that are near to each other are one line here, and it opens a menu of them. */
+    private fun chooseRite() {
+        val groups = Rites.GROUPS
+        ui.choose("נוסח", groups.map { it.label }, groups.indexOfFirst { g -> g.rites.any { it.first == p.nusach } },
+            groups.map { g -> if (g.rites.size > 1) g.rites.joinToString(", ") { it.second } else null }) { i ->
+            val rites = groups[i].rites
+            if (rites.size == 1) p.nusach = rites[0].first!!
+            else ui.choose(groups[i].label, rites.map { it.second }, rites.indexOfFirst { it.first == p.nusach },
+                rites.map { if (it.first == null) "בהמשך" else null }, off = rites.indices.filter { rites[it].first == null }.toSet()) { k -> rites[k].first?.let { p.nusach = it } }
+        }
+    }
 
     override fun fill(c: LinearLayout) {
         fun add(v: android.view.View) = add(c, v)
@@ -29,7 +42,7 @@ class SettingsPage(act: MainActivity) : ListPage(act, "הגדרות") {
         }
 
         c.addView(ui.header("תפילה"))
-        add(ui.choiceRow("נוסח", NUSACHIM, p.nusach) { p.nusach = it })
+        add(ui.row("נוסח", null, Rites.name(p.nusach), "ch:נוסח") { chooseRite() })
         add(ui.choiceRow("שם ה׳", DivineName.CHOICES, p.divineName) { p.divineName = it })
         add(ui.choiceRow("טעמי המקרא", Teamim.CHOICES, p.teamim, subs = TEAMIM_SUBS) { p.teamim = it })
         add(ui.switchRow("תפילה במניין", p.withMinyan, "כבוי: בלי קדיש, קדושה וחזרת הש״ץ") { p.withMinyan = it })
@@ -170,7 +183,6 @@ class SettingsPage(act: MainActivity) : ListPage(act, "הגדרות") {
 
         val MENU_SIDE = listOf(true to "בצד שמאל", false to "בצד ימין")
         val PRAYER_MENU = listOf("sections" to "קטעים ישר", "menu" to "קטעים, גלילה ותפריט מהיר")
-        val NUSACHIM = il.hegyonlibi.engine.Rites.NAMES
         val PURIM = listOf("fourteenth" to "י״ד אדר (רוב המקומות)", "fifteenth" to "ט״ו אדר (ירושלים)", "both" to "י״ד וט״ו (ספק מוקפות)")
         val ARROWS = listOf(false to "כמה שורות", true to "דף שלם")
         val ARROWS_SUBS = listOf("המקשים 2 ו-8 הופכים דף", "המקשים 2 ו-8 גוללים כמה שורות")

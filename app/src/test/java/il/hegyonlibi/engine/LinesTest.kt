@@ -18,7 +18,8 @@ class LinesTest {
             var a = 0
             for (e in ends) {
                 assertTrue(e > a)
-                val sum = (a until e).sumOf { w[it].toDouble() } + 6.0 * (e - a - 1)
+                // with its letters as narrow as they may be
+                val sum = (a until e).sumOf { w[it].toDouble() } * Lines.NARROWEST + 6.0 * 0.85 * (e - a - 1)
                 assertTrue("$sum", sum <= 220.01)
                 a = e
             }
@@ -40,12 +41,32 @@ class LinesTest {
                 val f = Lines.fill(sum, n, 6f, width, e == w.size)
                 val full = sum * f.scale + f.gap * (n - 1)
                 assertTrue("$full of $width", full <= width + 0.1f)
-                if (e < w.size) { lines++; if (n > 1) assertEquals(width, full, 0.1f); if (n == 1 || f.gap > 6f * 4.5f) holes++ }
-                assertTrue(f.scale in 1f..1.2001f)
+                // (two words at the two sides of the screen are worse than a short line)
+                if (e < w.size) { lines++; if (full < width - 0.1f || f.gap > 6f * 3f) holes++ }
+                assertTrue("${f.gap}", f.gap in 6f * 0.84f..6f * 5.01f)
+                assertTrue("${f.scale}", f.scale in Lines.NARROWEST - 0.001f..1.1601f)
                 a = e
             }
         }
-        assertTrue("$holes of $lines", holes < lines * 0.08)
+        assertTrue("$holes of $lines", holes < lines * 0.065)
+    }
+
+    /** What a user saw: letters cut at the right side, lines that begin further in, and words with no space between them. Letters are whole pixels wide, and a word at 1.06 is not 1.06 times as wide. */
+    @Test fun wordsAreWhereTheyWereMeasured() {
+        for (width in listOf(216f, 220f)) repeat(2000) {
+            val n = 2 + rnd.nextInt(6)
+            val letters = List(n) { FloatArray(1 + rnd.nextInt(8)) { 4f + rnd.nextFloat() * 8f } }
+            fun drawn(s: Float) = letters.map { l -> l.sumOf { Math.round(it * s) }.toFloat() }
+            val sum = drawn(1f).sum()
+            if (sum * Lines.NARROWEST + 5f * 0.85f * (n - 1) > width) return@repeat
+            val want = Lines.fill(sum, n, 5f, width, false)
+            val full = Math.abs(sum * want.scale + want.gap * (n - 1) - width) < 1f
+            val f = Lines.exact(want, n, 5f, width, full) { drawn(it).sum() }
+            val real = drawn(f.scale).sum() + f.gap * (n - 1)
+            assertTrue("$real of $width", real <= width + 0.01f)
+            if (full) assertEquals(width, real, 0.01f)
+            assertTrue("${f.gap}", f.gap >= 3.4f)
+        }
     }
 
     @Test fun theEndOfAPassageStaysShort() {

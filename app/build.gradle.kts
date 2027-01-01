@@ -14,6 +14,8 @@ android {
         targetSdk = 35
         versionCode = 29
         versionName = "1.5"
+        // app/src/androidTest: reads whole prayers on the emulator (tools/device/smoke.sh, walk)
+        testInstrumentationRunner = "il.hegyonlibi.Walk"
         // vector icons become PNGs for Android 4.4
         vectorDrawables.generatedDensities("mdpi", "hdpi", "xhdpi", "xxhdpi")
     }

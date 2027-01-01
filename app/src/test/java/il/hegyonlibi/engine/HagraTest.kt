@@ -108,6 +108,12 @@ class HagraTest {
         for (d in listOf(wed, av9)) assertEquals("$d", if (d == wed) 1 else 0, count(h, "shacharit", d, "שעשה לי כל צרכי"))
         for (d in mornings) {
             assertTrue("$d", Regex("שמע ישראל\\S*\nאתה הוא").containsMatchIn(words(h, "shacharit", d)))
+            // after the list: a space between them
+            val shown = Passages.arrange(services.render(h, "shacharit", flags(h, d))!!, false).items
+            val at = shown.indexOfFirst { Text.plain(it.lines.firstOrNull() ?: "").startsWith("אתה הוא עד שלא נברא") }
+            assertTrue("$d", at > 0 && shown[at].gap == Item.PARAGRAPH && Text.plain(shown[at - 1].text) == "שמע ישראל")
+            // after the list: not said
+            gone("shacharit", d, "להקריב קרבן התמיד במועדו"); not("shacharit", d, "הריני מזמן את פי")
             assertFalse(Regex("שמע ישראל\\S*\nאתה הוא").containsMatchIn(words(a, "shacharit", d)))
             assertTrue("$d", Regex("המקדש שמו\\s+ברבים").containsMatchIn(words(h, "shacharit", d)))
             assertFalse("$d", "המקדש את שמו" in words(h, "shacharit", d))

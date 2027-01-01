@@ -1,4 +1,5 @@
 // נוסח הגר"א: the prayers of אשכנז with the changes that the user of the app marked and answered, 54 in all.
+// Three more came from using it (1.1.2027), and are marked "after the list": a space after שמע ישראל, no רבון העולמים, no הריני מזמן.
 // The numbers in brackets are those of that list. Every place is found by its words, and a place that is
 // not there, or is there twice, stops the build: a change in the source can not drop one of them in silence.
 //   make(chunks, psalm22) -> { 'weekday/hagra/shacharit': segments, ... }
@@ -217,6 +218,7 @@ function weekdayShacharit(t, psalm22) {
   if (bare(segs[i - 3]) !== 'שמע ישראל, יהוה אלהינו, יהוה אחד:' || !/^ברוך שם כבוד/.test(bare(segs[i - 1]))) t.fail('שמע ישראל אתה הוא');
   t.one(i - 3, /^שמע ישראל, יהוה אלהינו, יהוה אחד:/, o => o.slice(0, o.indexOf(',')));
   t.drop(i - 2, i - 1);
+  apart(t, i - 3, i);
   t.one(i, /המקדש את שמו/, 'הַמְקַדֵּשׁ שְׁמוֹ');
   t.one(i, /(?<=ברבים\.).*$/, '');
   // [10], [11]: the blessings of the תורה before the קרבנות, that begin now with the תמיד
@@ -237,13 +239,12 @@ function weekdayShacharit(t, psalm22) {
   t.one(i, /\s*תנו רבנן.*$/, '');
   // [14]
   i = t.at('text', 'ברוך שם כבוד מלכותו לעולם ועד. ' + ' רבון העולמים');
-  t.drop(t.at('instruction', 'סדר המערכה'), i - 1);
-  t.one(i, /^ברוך שם כבוד מלכותו לעולם ועד\.\s*/, '');
+  t.drop(t.at('instruction', 'סדר המערכה'), i);   // (רבון העולמים too, after the list)
   // [15]
   const chanuka = t.at('text', 'מזמור שיר חנכת הבית'), psalm30 = segs[chanuka].text;
   i = t.at('text', 'הריני מזמן את פי');
   if (i - chanuka !== 8) t.fail('מזמור שיר חנכת הבית');
-  t.drop(chanuka, i - 1);
+  t.drop(chanuka, i);   // (הריני מזמן too, after the list)
   t.one(t.at('text', 'אז ישיר משה'), / יהוה מלכותה קאם .*?בתוך הים:/, '');   // [17]
   i = t.at('header', 'שיר המעלות');   // [18]
   if (!/^שיר המעלות, ממעמקים/.test(bare(segs[i + 1]))) t.fail('שיר המעלות');
@@ -276,6 +277,13 @@ function weekdayShacharit(t, psalm22) {
   // [54]
   const more = t.every(/(?<=זכרון לכלם )יהיו, ותשועת/, 'הָיוּ, תְּשׁוּעַת');
   if (more !== 2) t.fail('מוסף של ראש חודש');
+}
+/** After the list: segments [a] and [b] in one, with the empty line that parts passages. */
+function apart(t, a, b) {
+  const { segs } = t;
+  if (segs[a].cond.join() !== segs[b].cond.join() || segs[a].kind !== segs[b].kind) t.fail('apart');
+  segs[b].text = `${segs[a].text}\n\n${segs[b].text}`;
+  t.drop(a);
 }
 /** [34]: שומר ישראל of a public fast alone, and after it ואנחנו לא נדע of every day. */
 function shomer(t) {
@@ -362,6 +370,7 @@ function morning(t, blessings) {
   if (bare(segs[i - 7]) !== "שמע ישראל ה' אלהינו ה' אחד:" || !/^בלחש - ברוך שם/.test(bare(segs[i - 6]))) t.fail('שמע ישראל אתה הוא');
   t.one(i - 7, /^שמע ישראל ה' אלהינו ה' אחד:/, o => o.slice(0, o.indexOf(" ה'")));
   t.drop(i - 6, i - 1);
+  apart(t, i - 7, i);
   t.one(i + 1, /(?<=קרננו) למעלה\..*$/, '.');
   t.one(i + 2, /^ברוך המקדש/, "בָּרוּךְ אַתָּה ה' הַמְקַדֵּשׁ");
   if (t.end(i) !== i + 6) t.fail('אתה הוא');
@@ -378,7 +387,7 @@ function morning(t, blessings) {
   i = t.at('header', 'פרשת הקטורת');
   if (!/^אתה הוא ה' אלהינו שהקטירו/.test(bare(segs[i + 1]))) t.fail('פרשת הקטורת');
   t.drop(i + 1);
-  t.drop(t.at('text', 'תנו רבנן פטום הקטרת'), t.at('text', 'רבון העולמים. אתה צויתנו') - 1);
+  t.drop(t.at('text', 'תנו רבנן פטום הקטרת'), t.at('text', 'רבון העולמים. אתה צויתנו'));   // (רבון העולמים too, after the list)
   i = t.dropSection('מזמור שיר חנוכת הבית');   // [15]
   t.dropSection('קדיש יתום', i);
   t.one(t.at('text', 'אז ישיר משה'), / ה' מלכותה קאם .*?בתוך הים:/, '');   // [17]

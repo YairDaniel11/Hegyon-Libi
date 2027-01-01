@@ -13,12 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     # The emulator test in parts at the same time: "news" and "short" are what is new in this version,
     # "update" the check for an update (also with a memory card and on Android 14), "full" all the rest. "[short]" in the message of a commit: without "full"; "[news]": only what is newest;
+    # "[walk]": whole prayers read page by page in each rite (app/src/androidTest), and the notes on 1.5;
     # "[update]": only the update; "[hagra]": only נוסח הגר"א; "[request]": only a section asked for by the assistant.
     # A run by hand makes the draft, so it is one job: "short".
     strategy:
       fail-fast: false
       matrix:
-        smoke: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["short"]' || contains(github.event.head_commit.message, '[request]') && '["request"]' || contains(github.event.head_commit.message, '[hagra]') && '["hagra"]' || contains(github.event.head_commit.message, '[news4]') && '["news4"]' || contains(github.event.head_commit.message, '[update]') && '["update", "updatesd", "update34"]' || contains(github.event.head_commit.message, '[news]') && '["news1", "news2", "news3", "news4", "update", "updatesd", "update34"]' || contains(github.event.head_commit.message, '[short]') && '["hagra", "news1", "news2", "news3", "news4", "update", "updatesd", "update34", "short"]' || '["hagra", "news1", "news2", "news3", "news4", "update", "updatesd", "update34", "short", "full"]') }}
+        smoke: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["short"]' || contains(github.event.head_commit.message, '[request]') && '["request"]' || contains(github.event.head_commit.message, '[hagra]') && '["hagra"]' || contains(github.event.head_commit.message, '[walk]') && '["walk1", "walk2", "walk3", "walk4", "walk5", "notes"]' || contains(github.event.head_commit.message, '[news4]') && '["news4"]' || contains(github.event.head_commit.message, '[update]') && '["update", "updatesd", "update34"]' || contains(github.event.head_commit.message, '[news]') && '["news1", "news2", "news3", "news4", "update", "updatesd", "update34"]' || contains(github.event.head_commit.message, '[short]') && '["hagra", "news1", "news2", "news3", "news4", "update", "updatesd", "update34", "short"]' || '["walk1", "walk2", "walk3", "walk4", "walk5", "notes", "hagra", "news1", "news2", "news3", "news4", "update", "updatesd", "update34", "short", "full"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -83,6 +84,10 @@ jobs:
           gh release create "$TAG" hegyon-libi.apk --draft --target "$GITHUB_SHA" \
             --title "הגיון ליבי $VERSION" --notes-file docs/release-notes.md
           sha256sum hegyon-libi.apk
+      # Reads whole prayers and looks at every line (never given out)
+      - name: The walk through the prayers
+        if: startsWith(matrix.smoke, 'walk')
+        run: ./gradlew assembleDebug assembleDebugAndroidTest --console=plain
       # Never given out, only for the test of the update: a higher version, one signed with another key, another app
       - name: Files for the test of the update
         if: startsWith(matrix.smoke, 'update')

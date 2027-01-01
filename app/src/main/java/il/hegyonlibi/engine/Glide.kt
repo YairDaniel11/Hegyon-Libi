@@ -30,17 +30,13 @@ class Glide {
         pace = pacePerSecond / 1000f
     }
 
-    /** The way of the press is done, and the text goes on because the key is held. */
-    val free: Boolean get() = held != 0 && abs(left) < 1f
     /** What is still to go of the presses, in pixels. */
     val ahead: Int get() = left.toInt()
-    /** The way that the text needs to come to rest from its speed now. */
-    val out: Int get() = (v * OUT_MS).toInt()
 
-    /** The key is up: what is left of the press, or a short way more ([px], or by the speed). */
-    fun release(px: Int = 0) {
+    /** The key is up: what is left of the press, or a short way more, by the speed. */
+    fun release() {
         if (held == 0) return
-        if (abs(left) < 1f) left = if (px != 0) px.toFloat() else v * OUT_MS
+        if (abs(left) < 1f) left = v * OUT_MS
         held = 0
     }
 
@@ -61,7 +57,8 @@ class Glide {
         if (held == 0 && (abs(left) < 0.5f || abs(d) >= abs(left))) { d = left; left = 0f; v = 0f }
         else if (left != 0f) left = if (abs(d) >= abs(left)) 0f else left - d
         rest += d
-        val px = rest.toInt()
+        // at the end to the very pixel: the parts of pixels add up to one less now and then
+        val px = if (moving) rest.toInt() else Math.round(rest)
         rest -= px
         return px
     }
