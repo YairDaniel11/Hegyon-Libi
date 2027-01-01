@@ -21,10 +21,11 @@ class TextList(ctx: Context) : ListView(ctx) {
     override fun requestLayout() { if (!keeping) super.requestLayout() }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        val first = getChildAt(0)
-        if (!asked && first != null && firstVisiblePosition < count) {
+        // by the first item that can be selected: a ListView asked for one that cannot (the line of the day, over the prayer) goes to the next
+        val k = if (asked) -1 else (0 until childCount).firstOrNull { firstVisiblePosition + it < count && adapter.isEnabled(firstVisiblePosition + it) } ?: -1
+        if (k >= 0) {
             keeping = true
-            try { super.setSelectionFromTop(firstVisiblePosition, first.top - paddingTop) } finally { keeping = false }
+            try { super.setSelectionFromTop(firstVisiblePosition + k, getChildAt(k).top - paddingTop) } finally { keeping = false }
         }
         asked = false
         super.onLayout(changed, l, t, r, b)
