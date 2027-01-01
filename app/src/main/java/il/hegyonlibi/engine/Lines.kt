@@ -12,7 +12,7 @@ package il.hegyonlibi.engine
 object Lines {
     /** How narrow the letters may be, and the spaces between the words with them. */
     const val NARROWEST = 0.93f
-    private const val TIGHT = 0.85f
+    private const val TIGHT = 0.9f
     /** How much wider the letters may be: first, and when the gaps would be holes. */
     private const val WIDER = 0.06f
     private const val WIDEST = 0.16f
@@ -92,7 +92,7 @@ object Lines {
         for (k in 0 until 40) {
             val sum = measure(scale)
             val gap = if (n > 1) (width - sum) / (n - 1) else width - sum
-            if (gap >= (if (n > 1) space * 0.7f else 0f) || scale <= 0.5f) return Fill(scale, if (full && n > 1) gap else minOf(gap, f.gap))
+            if (gap >= (if (n > 1) space * 0.8f else 0f) || scale <= 0.5f) return Fill(scale, if (full && n > 1) gap else minOf(gap, f.gap))
             scale -= 0.01f
         }
         return Fill(scale, f.gap)

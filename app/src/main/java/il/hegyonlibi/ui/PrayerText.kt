@@ -44,8 +44,10 @@ class PrayerText(ctx: Context) : TextView(ctx) {
     private val pen = TextPaint()
 
     override fun setText(text: CharSequence?, type: BufferType?) {
-        if (!writing) { raw = text; madeFor = null; ours = false }
+        if (!writing) { raw = text; madeFor = null; ours = false; if (paint != null && paint.textScaleX != 1f) textScaleX = 1f }
         super.setText(text, type)
+        // a view that a list uses again: when the new text happens to be as high as the one before, the TextView does not ask to be measured, and the lines are made in onMeasure
+        if (!writing) requestLayout()
     }
 
     override fun requestLayout() { if (!writing) super.requestLayout() }

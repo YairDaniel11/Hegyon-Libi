@@ -406,7 +406,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         } else up(now, then)
         android.util.Log.i("hegyon", "[hegyon] page $dir: $px px, edge $now to $then of ${list.height}")
         if (px == 0) return
-        if (hides && !bare && list.canScrollVertically(dir)) bar(dir < 0)
+        if (hides && !bare && goesOn(dir)) bar(dir < 0)
         paging = true
         glide.press(dir, px, 0)
         glide.release()
@@ -468,6 +468,16 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
             for (i in 0 until l.lineCount) { tops.add(y + l.getLineTop(i)); bottoms.add(y + l.getLineBaseline(i) + low) }
         }
         return tops.toIntArray() to bottoms.toIntArray()
+    }
+
+    /**
+     * Is there more of the list that way, with the room after the end? (ListView.canScrollVertically is an estimate by the number
+     * of items: near the two ends it says no while there are still lines to go, and a prayer stopped on the edge of the screen.)
+     */
+    private fun goesOn(dir: Int): Boolean {
+        if (list.childCount == 0) return false
+        return if (dir > 0) list.lastVisiblePosition < list.count - 1 || list.getChildAt(list.childCount - 1).bottom > list.height - list.paddingBottom
+        else list.firstVisiblePosition > 0 || list.getChildAt(0).top < list.paddingTop
     }
 
     /** Moves the text at once by [px] (a list moves less than its height in one go). Returns how much it moved. */
@@ -533,7 +543,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
             // after a frame that came late: on from here, without a leap
             val px = glide.frame(ms.coerceIn(1f, 50f))
             if (px != 0) {
-                if (list.canScrollVertically(if (px > 0) 1 else -1)) { list.scrollListBy(px); moved += px } else glide.stop()
+                if (goesOn(px)) { list.scrollListBy(px); moved += px } else glide.stop()
             }
             heaviest = maxOf(heaviest, System.nanoTime() - t0)
             if (glide.moving && act.top() === this@ReaderPage) android.view.Choreographer.getInstance().postFrameCallback(this) else rest()
@@ -591,7 +601,7 @@ class ReaderPage(act: MainActivity, val id: String, private val section: String?
         override fun run() {
             // only while the prayer is seen: a menu, the notifications or another app over it stop it
             if (!auto || !act.inFront || act.top() !== this@ReaderPage) return
-            if (!list.canScrollVertically(1)) { stopAuto(); return }
+            if (!goesOn(1)) { stopAuto(); return }
             // speed 1..10: about 10 to 100 dp a second, a pixel or a few at a time
             val now = android.os.SystemClock.uptimeMillis()
             autoRest += ui.dpf(speed * 10f) * (now - autoAt).coerceIn(0L, 100L) / 1000f

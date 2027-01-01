@@ -326,14 +326,14 @@ walk() {
 notes() {
   real; kbd; local n v; $A shell date -s 20261223.090000 >/dev/null
   step "the menus of the rites, with the keys"; setp nusach=sfard style=clean mode=light; item page:settings 3; find "נוסח"; texts; see 97-rites; key 19 1; key 23 2; texts; see 97-ashkenaz; key 20 1; key 23 3; value nusach; texts | grep -A1 "נוסח$"
-  find "נוסח"; key 20 1; key 20 1; key 20 1; see 97-teiman-row; key 23 2; texts; see 97-teiman; key 20 1; see 97-teiman-down; tapby "שאמי"; texts | head -4; key 4 1; value nusach
-  for n in ashkenaz hagra sfard edot_mizrach teiman_baladi; do setp nusach=$n style=clean mode=light; item page:settings 3; echo "  kept: $n"; value nusach; texts | grep -A1 "נוסח$"; done
+  find "נוסח"; tapby "נוסח תימן"; texts; see 97-teiman; key 20 1; see 97-teiman-down; tapby "שאמי"; texts | head -4; key 4 1; value nusach
+  for n in ashkenaz hagra sfard edot_mizrach teiman_baladi; do setp nusach=$n style=clean mode=light; item page:settings 3; echo "  kept: $n"; for v in 1 2 3 4 5 6; do key 20 0; done; sleep 1; texts | grep -A1 "נוסח$"; done
   step "the space between the lines: in the sample and in a prayer"; for v in 7 10 14 20; do setp nusach=hagra fontSize=26 justify=true lineSpacing=$v style=clean mode=light; item page:look 3; key 20 1; key 20 1; sleep 1; see 91-sample-$v; item sec:מודים 4; key 9 4; key 11 1; key 11 1; key 15 1; see 91-prayer-$v; done
   setp nusach=hagra fontSize=26 lineSpacing=10 style=clean mode=light; item page:look 3; see 92-look; tapby "ריווח שורות: הגדלה"; see 92-look-plus; tapby "ריווח שורות: הגדלה"; tapby "ריווח שורות: הגדלה"; see 92-look-plus-3; value lineSpacing
-  step "the places of the user's pictures"; setp nusach=hagra fontSize=22 justify=true style=clean mode=light; for v in "ברכות השחר" "שמע ישראל" "פסוקי דזמרה" "י.ג עיקרים" "שיר של יום" "עלינו"; do ask "prayer=shacharit&section=$v" "93-$(echo "$v" | md5sum | cut -c1-4)"; key 15 1; see "93-$(echo "$v" | md5sum | cut -c1-4)-2"; done
+  step "the places of the user's pictures"; setp nusach=hagra fontSize=22 justify=true style=clean mode=light; for v in "ברכות השחר" "שמע ישראל" "פסוקי דזמרה" "י\"ג עיקרים" "שיר של יום" "עלינו"; do ask "prayer=shacharit&section=$v" "93-$(echo "$v" | md5sum | cut -c1-4)"; key 15 1; see "93-$(echo "$v" | md5sum | cut -c1-4)-2"; done
   setp nusach=hagra fontSize=22 justify=true style=clean mode=light; ask "prayer=mincha&section=מודים דרבנן" 94-modim
   step "the end of י\"ג עיקרים and of a prayer"; setp nusach=hagra fontSize=22 justify=true style=clean mode=light; $A logcat -c; key 8 4; key 10 2; for n in $(seq 1 12); do key 15 1; done; see 95-end; $A logcat -d | tr -d '\r' | grep "\[hegyon\] the end\|seen .* of" | tail -3
-  for v in 20 24 29; do setp nusach=ashkenaz fontSize=$v justify=true style=clean mode=light; key 10 4; key 10 2; for n in $(seq 1 14); do key 20 1; done; see 95-end-$v; done
+  for v in 20 24 29; do setp nusach=ashkenaz fontSize=$v justify=true style=clean mode=light; key 10 4; key 10 2; for n in $(seq 1 30); do key 20 0; done; sleep 2; see 95-end-$v; done
   usual; }
 # ---- נוסח הגר"א ----
 # reads a whole prayer on the screen: "date key" and the words that have to be there and that may not

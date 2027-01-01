@@ -188,10 +188,15 @@ class Walk : Instrumentation() {
         for (k in 0 until list.childCount) (list.getChildAt(k) as? PrayerText)?.let { ink(it, list.firstVisiblePosition + k) }
     }
 
+    private fun px0(tv: PrayerText, s: CharSequence) = android.text.TextPaint(tv.paint).apply { textScaleX = 1f }.measureText(s.toString())
+
     /** Draws the letters of [tv] alone, and looks where they are in each line. */
     private fun ink(tv: PrayerText, at: Int) {
         val l = tv.layout ?: return
-        if (!drawn.add(at * 1000) || tv.width <= 0 || tv.height <= 0) return
+        if (tv.justify && tv.text.any { it in 'א'..'ת' } && tv.text.none { it in 'a'..'z' } && !(field(tv, "ours") as Boolean)) fault("item $at is not written to the two sides: ${tv.text.take(40)}")
+        if (tv.isLayoutRequested) fault("item $at was not measured")
+        // what is seen again is looked at again: another view of the list may hold it now
+        if ((!drawn.add(at * 1000) && at % 4 != 0) || tv.width <= 0 || tv.height <= 0) return
         val h = tv.height
         val bmp = Bitmap.createBitmap(tv.width, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -213,7 +218,7 @@ class Walk : Instrumentation() {
             val words = s.subSequence(l.getLineStart(i), l.getLineEnd(i)).split(' ', '\n').filter { x -> x.any { it in 'א'..'ת' } }
             if (a < 0) { if (words.isNotEmpty()) fault("item $at line $i: nothing is drawn: ${words.take(3)}"); continue }
             if (a <= 0 || b >= w - 1) fault("item $at line $i is cut at the side: $a to $b of $w: ${words.take(3)}")
-            if (tv.gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK != android.view.Gravity.CENTER_HORIZONTAL && right - b > 4 + tv.textSize / 8) fault("item $at line $i begins ${right - b} px further in: ${words.take(3)}")
+            if (tv.gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK != android.view.Gravity.CENTER_HORIZONTAL && right - b > 4 + tv.textSize / 8) fault("item $at line $i begins ${right - b} px further in ($a to $b, measured ${px0(tv, s.subSequence(l.getLineStart(i), l.getLineEnd(i)))}): ${s.subSequence(l.getLineStart(i), l.getLineEnd(i))}")
             if (i > 0 && s.length > 200) pitch = l.getLineBaseline(i) - l.getLineBaseline(i - 1)
             if (!ours || words.size < 2) continue
             // the spaces between the words: as many as there are words, and each is wide enough to be seen
