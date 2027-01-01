@@ -325,6 +325,8 @@ walk() {
   echo "-- a fast day, שבת and other pages"; $A shell date -s 20261220.090000 >/dev/null; go -e rites $1 -e mode fast -e only user -e ids shacharit,mincha
   $A shell date -s 20270116.090000 >/dev/null; go -e rites $1 -e mode fast -e only 26 -e ids shacharit,mincha,maariv,x:birkat_hamazon,x:kriat_shema_al_hamita,x:tikkun_chatzot,teh:ch:119
   crashes; usual; }
+pages() { real; $A shell wm size 480x800 >/dev/null; $A shell wm density 120 >/dev/null; sleep 6; TAIL=12
+  reads 20261223.130000 9 "וכסא כבודו|רחום וחנון חטאתי" "ומושב יקרו"; reads 20261223.200000 10 "וכסא כבודו" "ומושב יקרו"; reads 20270116.140000 9 "וכסא כבודו|ושבחיך" "ומושב יקרו"; }
 notes() {
   real; kbd; local n v; $A shell date -s 20261223.090000 >/dev/null
   step "the menus of the rites, with the keys"; setp nusach=sfard style=clean mode=light; item page:settings 3; find "נוסח"; texts; see 97-rites; key 19 1; key 23 2; texts; see 97-ashkenaz; key 20 1; key 23 3; value nusach; texts | grep -A1 "נוסח$"
@@ -340,7 +342,8 @@ notes() {
 # ---- נוסח הגר"א ----
 # reads a whole prayer on the screen: "date key" and the words that have to be there and that may not
 reads() { local i a="" b; $A shell date -s $1 >/dev/null; setp nusach=${RITE:-hagra} style=clean mode=light fontSize=12 teamim=none divineName=source; $A logcat -c; key $2 5; rm -rf "$OUT/w"; mkdir -p "$OUT/w"
-  for i in $(seq 100 190); do $A shell uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; $A shell cat /data/local/tmp/u.xml | tr -d '\r' > "$OUT/w/$i.xml"; b=$(md5sum < "$OUT/w/$i.xml"); [ "$a" = "$b" ] && { rm "$OUT/w/$i.xml"; break; }; a=$b; $A shell input keyevent 15; sleep 0.4; done
+  for i in $(seq 100 190); do $A shell uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; $A shell cat /data/local/tmp/u.xml | tr -d '\r' > "$OUT/w/$i.xml"; b=$( (cat "$OUT/w/$i.xml"; $A logcat -d | tr -d '\r' | grep "\[hegyon\] .*seen " | tail -1 | sed 's/.*seen/seen/;s/,.*//') | md5sum); [ "$a" = "$b" ] && { rm "$OUT/w/$i.xml"; break; }; a=$b; $A shell input keyevent 15; sleep 0.4; done
+  $A logcat -d | tr -d '\r' | grep "\[hegyon\]" | tail -${TAIL:-2} | sed 's/^.*\[hegyon\]/      /'
   echo "  ${RITE:-hagra} $1, key $2: $($A logcat -d | tr -d '\r' | grep "\[hegyon\] opened" | tail -1 | sed 's/^.*\[hegyon\] //')"; python3 -W ignore tools/device/words.py "$OUT/w" "$3" "$4"; }
 hagra() {
   real
@@ -374,8 +377,8 @@ hagra() {
   RITE=ashkenaz reads 20261223.090000 8 "ומושב יקרו|תאבד|לשם יחוד|ויאמר דוד אל גד" "רק אם סח ביניהן|והפשיט את העלה|אומר לבדו עד"
   usual
 }
-case "${SMOKE:-full}" in news*|hagra|request|walk*|notes)
-  case $SMOKE in walkone) walkone;; walk1) walk ashkenaz;; walk2) walk hagra;; walk3) walk sfard;; walk4) walk edot_mizrach;; walk5) walk teiman_baladi;; notes) notes;; news1) news; drafts;; news2) news2;; news4) news4;; hagra) request; hagra;; request) request;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
+case "${SMOKE:-full}" in news*|hagra|request|walk*|notes|pages)
+  case $SMOKE in walkone) walkone;; walk1) walk ashkenaz;; walk2) walk hagra;; walk3) walk sfard;; walk4) walk edot_mizrach;; walk5) walk teiman_baladi;; notes) notes;; pages) pages;; news1) news; drafts;; news2) news2;; news4) news4;; hagra) request; hagra;; request) request;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
 esac
 if [ "${SMOKE:-full}" = short ]; then
   bars

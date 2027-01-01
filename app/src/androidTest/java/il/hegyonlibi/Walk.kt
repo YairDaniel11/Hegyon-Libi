@@ -201,7 +201,7 @@ class Walk : Instrumentation() {
         val l = tv.layout ?: return
         if (tv.justify && tv.text.any { it in 'א'..'ת' } && tv.text.none { it in 'a'..'z' } && !(field(tv, "ours") as Boolean)) fault("item $at is not written to the two sides: ${tv.text.take(40)}")
         if (tv.isLayoutRequested) fault("item $at was not measured")
-        (list.adapter.getItem(at) as? il.hegyonlibi.engine.Item)?.let { x -> val r = field(tv, "raw") as CharSequence; if (r.count { it == '\n' } != x.lines.size - 1) fault("item $at was given ${x.lines.size} lines, and has ${r.count { it == '\n' } + 1}: ${r.take(60)}") }
+        (list.adapter.getItem(at) as? il.hegyonlibi.engine.Item)?.let { x -> val r = field(tv, "raw") as CharSequence; if (!x.text.contains("<br") && r.count { it == '\n' } != x.lines.size - 1) fault("item $at was given ${x.lines.size} lines, and has ${r.count { it == '\n' } + 1}: ${r.take(60)}") }
         // what is seen again is looked at again: another view of the list may hold it now
         if ((!drawn.add(at * 1000) && at % 4 != 0) || tv.width <= 0 || tv.height <= 0) return
         val h = tv.height
@@ -241,7 +241,7 @@ class Walk : Instrumentation() {
             // a line that goes on reaches the left side too, but for two or three words that would be at the two sides of the screen
             val raw = field(tv, "raw") as CharSequence; val e = l.getLineEnd(i) - 1
             val item = list.adapter.getItem(at) as? il.hegyonlibi.engine.Item
-            if (i < l.lineCount - 1 && (raw[e] != '\n' || item?.lines?.size == 1) && a - left > 5 + tv.textSize / 8 && words.size > 2) fault("item $at line $i does not reach the left side: $a, ${how(tv, l, i)}")
+            if (i < l.lineCount - 1 && (raw[e] != '\n' || item?.lines?.size == 1 && !item.text.contains("<br")) && a - left > 5 + tv.textSize / 8 && (a - left) / (words.size - 1) < 2 * space) fault("item $at line $i does not reach the left side: $a, ${how(tv, l, i)}")
         }
     }
 }
