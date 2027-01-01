@@ -12,7 +12,7 @@ android {
         // Android 4.4 (keypad phones such as the Qin 1S+) and up
         minSdk = 19
         targetSdk = 35
-        versionCode = 29
+        versionCode = 30
         versionName = "1.5"
         // app/src/androidTest: reads whole prayers on the emulator (tools/device/smoke.sh, walk)
         testInstrumentationRunner = "il.hegyonlibi.Walk"

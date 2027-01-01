@@ -41,9 +41,13 @@ class PrayerText(ctx: Context) : TextView(ctx) {
     private var writing = false
     /** Its lines are those of [Lines]: false for a text with words from left to right, that have an order of their own. */
     private var ours = false
+    /** Where the passages of the text end: a line that ends there may be short. The other ends of lines are [Lines]'. */
+    private var closes: Set<Int> = emptySet()
     private val pen = TextPaint()
 
     override fun setText(text: CharSequence?, type: BufferType?) {
+        // an accessibility service that asks for the text makes the TextView write its own text again, with the ends of the lines in it: these are not new words
+        if (!writing && ours && text != null && text === getText()) { super.setText(text, type); return }
         if (!writing) { raw = text; madeFor = null; ours = false; if (paint != null && paint.textScaleX != 1f) textScaleX = 1f }
         super.setText(text, type)
         // a view that a list uses again: when the new text happens to be as high as the one before, the TextView does not ask to be measured, and the lines are made in onMeasure
@@ -79,15 +83,17 @@ class PrayerText(ctx: Context) : TextView(ctx) {
         madeFor = key
         made = null
         if (s.none { it in 'א'..'ת' } || s.any { it in 'a'..'z' || it in 'A'..'Z' }) { if (ours || paint.textScaleX != 1f) { ours = false; write(s) }; return }
-        shared[s]?.let { (k, t) -> if (k == key) { ours = true; write(t, true); return } }
+        shared[s]?.let { (k, t, c) -> if (k == key) { ours = true; closes = c; write(t, true); return } }
         bare = s.toString()
         val from = ArrayList<Int>(); val to = ArrayList<Int>()
         val widths = ArrayList<Float>()
         val space = space()
         val out = SpannableStringBuilder(s)
+        val ended = HashSet<Int>()
         var start = 0
         while (start < s.length) {
             val end = passageEnd(s, start)
+            ended.add(end)
             from.clear(); to.clear(); widths.clear()
             var p = start
             while (p < end) {
@@ -106,9 +112,10 @@ class PrayerText(ctx: Context) : TextView(ctx) {
             start = end + 1
         }
         ours = true
+        closes = ended
         val t: CharSequence = if (s is Spanned) out else out.toString()
         if (shared.size > 80) shared.clear()
-        shared[s] = key to t
+        shared[s] = Triple(key, t, ended)
         write(t, true)
     }
 
@@ -195,9 +202,7 @@ class PrayerText(ctx: Context) : TextView(ctx) {
             for (k in 0 until n) { penAt(s, from[k], to[k]); pen.textScaleX = scale; widths[k] = pen.measureText(bare, from[k], to[k]) }
             return widths.sum()
         }
-        // the end of a passage: of the text, or a line that was there in the source
-        val e = end - 1
-        val last = i == l.lineCount - 1 || (e >= 0 && s[e] == '\n' && raw?.let { e < it.length && it[e] == '\n' && passageEnds(it, e) } == true)
+        val last = i == l.lineCount - 1 || end - 1 in closes
         val room = l.width.toFloat()
         val sum = measure(1f)
         val space = space()
@@ -215,16 +220,9 @@ class PrayerText(ctx: Context) : TextView(ctx) {
             BooleanArray(n) { s is Spanned && s.getSpans(from[it], to[it], CharacterStyle::class.java).isNotEmpty() })
     }
 
-    /** Does a passage end at the line break [at], or were its two sides joined ([passageEnd])? */
-    private fun passageEnds(s: CharSequence, at: Int): Boolean {
-        var start = 0
-        while (start <= at) { val e = passageEnd(s, start); if (e >= at) return e == at; start = e + 1 }
-        return true
-    }
-
     companion object {
         /** The passages seen last, with their lines: scrolling back does not measure them again. Of the main thread only. */
-        private val shared = java.util.IdentityHashMap<CharSequence, Pair<List<Any?>, CharSequence>>()
+        private val shared = java.util.IdentityHashMap<CharSequence, Triple<List<Any?>, CharSequence, Set<Int>>>()
 
         /** Letters of a sentence that is not a verse or a line of a piyut. */
         private const val PROSE = 60
