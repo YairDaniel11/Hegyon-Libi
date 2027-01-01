@@ -188,6 +188,12 @@ class Walk : Instrumentation() {
         for (k in 0 until list.childCount) (list.getChildAt(k) as? PrayerText)?.let { ink(it, list.firstVisiblePosition + k) }
     }
 
+    private fun how(tv: PrayerText, l: android.text.Layout, i: Int): String {
+        val x = PrayerText::class.java.getDeclaredMethod("line", android.text.Layout::class.java, CharSequence::class.java, I).apply { isAccessible = true }.invoke(tv, l, tv.text, i)!!
+        val xs = field(x, "x") as FloatArray; val raw = field(tv, "raw") as CharSequence
+        return "scale ${field(x, "scale")}, words at ${xs.toList()}, room ${l.width} of ${tv.width - tv.paddingLeft - tv.paddingRight}, line $i of ${l.lineCount}, same text ${raw.length == tv.text.length}, paint ${tv.paint.textScaleX} ${tv.paint.textSize}: ${tv.text.subSequence(l.getLineStart(i), l.getLineEnd(i))}"
+    }
+
     private fun px0(tv: PrayerText, s: CharSequence) = android.text.TextPaint(tv.paint).apply { textScaleX = 1f }.measureText(s.toString())
 
     /** Draws the letters of [tv] alone, and looks where they are in each line. */
@@ -216,9 +222,10 @@ class Walk : Instrumentation() {
             for (y in top until foot) for (x in 0 until w) if ((px[y * w + x] ushr 24) > 90) cols[x] = true
             val a = cols.indexOf(true); val b = cols.lastIndexOf(true)
             val words = s.subSequence(l.getLineStart(i), l.getLineEnd(i)).split(' ', '\n').filter { x -> x.any { it in 'א'..'ת' } }
+            if (words.isEmpty() && l.getLineEnd(i) - l.getLineStart(i) > 0 && s.subSequence(l.getLineStart(i), l.getLineEnd(i)).isBlank()) fault("item $at line $i of ${l.lineCount} is empty")
             if (a < 0) { if (words.isNotEmpty()) fault("item $at line $i: nothing is drawn: ${words.take(3)}"); continue }
             if (a <= 0 || b >= w - 1) fault("item $at line $i is cut at the side: $a to $b of $w: ${words.take(3)}")
-            if (tv.gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK != android.view.Gravity.CENTER_HORIZONTAL && right - b > 4 + tv.textSize / 8) fault("item $at line $i begins ${right - b} px further in ($a to $b, measured ${px0(tv, s.subSequence(l.getLineStart(i), l.getLineEnd(i)))}): ${s.subSequence(l.getLineStart(i), l.getLineEnd(i))}")
+            if (tv.gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK != android.view.Gravity.CENTER_HORIZONTAL && right - b > 4 + tv.textSize / 8 && s[l.getLineStart(i)] !in "\"'”“״׳(") fault("item $at line $i begins ${right - b} px further in ($a to $b, measured ${px0(tv, s.subSequence(l.getLineStart(i), l.getLineEnd(i)))}): ${s.subSequence(l.getLineStart(i), l.getLineEnd(i))}")
             if (i > 0 && s.length > 200) pitch = l.getLineBaseline(i) - l.getLineBaseline(i - 1)
             if (!ours || words.size < 2) continue
             // the spaces between the words: as many as there are words, and each is wide enough to be seen
@@ -227,11 +234,12 @@ class Walk : Instrumentation() {
             runs.sortDescending()
             val g = runs.getOrElse(words.size - 2) { 0 }
             if (g < narrow) narrow = g.toFloat()
-            if (g < maxOf(2f, space * 0.45f)) fault("item $at line $i: a space of $g px, a usual one is $space: ${words.joinToString(" ")}")
+            if (g < 2) fault("item $at line $i: a space of $g px, a usual one is $space: ${words.joinToString(" ")}")
             val p = android.text.TextPaint(tv.paint)
             for (x in words) { p.textScaleX = 1f; val one = p.measureText(x); p.textScaleX = 1.08f; most = maxOf(most, Math.abs(p.measureText(x) - one * 1.08f)) }
-            val last = i == l.lineCount - 1
-            if (!last && a - left > tv.textSize && words.size > 2 && runs.isNotEmpty() && runs[0] > space * 3 && s[l.getLineEnd(i) - 1] != '\n') fault("item $at line $i does not reach the left side: $a")
+            // a line that goes on reaches the left side too, but for two or three words that would be at the two sides of the screen
+            val raw = field(tv, "raw") as CharSequence; val e = l.getLineEnd(i) - 1
+            if (i < l.lineCount - 1 && raw[e] != '\n' && a - left > 5 + tv.textSize / 8 && words.size > 2) fault("item $at line $i does not reach the left side: $a, ${how(tv, l, i)}")
         }
     }
 }

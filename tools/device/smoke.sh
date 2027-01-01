@@ -315,6 +315,8 @@ request() {
 }
 # ---- the notes on 1.5 ----
 # reads whole prayers, page by page, and looks at every line (app/src/androidTest): $1 the rite
+walkone() { real; adb install -r app/build/outputs/apk/debug/app-debug.apk | tail -1; adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | tail -1; $A shell date -s 20261223.090000 >/dev/null
+  for v in user noto shofar; do timeout 900 adb shell am instrument -w -e rites hagra,edot_mizrach -e mode fast -e only $v il.hegyonlibi.test/il.hegyonlibi.Walk 2>&1 | tr -d '\r' | grep -v "^INSTRUMENTATION_STATUS\|^$"; done; crashes; }
 walk() {
   real; step "every line of the prayers of $1"; adb install -r app/build/outputs/apk/debug/app-debug.apk | tail -1; adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | tail -1
   go() { timeout 1500 adb shell am instrument -w "$@" il.hegyonlibi.test/il.hegyonlibi.Walk 2>&1 | tr -d '\r' | grep -v "^INSTRUMENTATION_STATUS\|^$"; }
@@ -373,7 +375,7 @@ hagra() {
   usual
 }
 case "${SMOKE:-full}" in news*|hagra|request|walk*|notes)
-  case $SMOKE in walk1) walk ashkenaz;; walk2) walk hagra;; walk3) walk sfard;; walk4) walk edot_mizrach;; walk5) walk teiman_baladi;; notes) notes;; news1) news; drafts;; news2) news2;; news4) news4;; hagra) request; hagra;; request) request;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
+  case $SMOKE in walkone) walkone;; walk1) walk ashkenaz;; walk2) walk hagra;; walk3) walk sfard;; walk4) walk edot_mizrach;; walk5) walk teiman_baladi;; notes) notes;; news1) news; drafts;; news2) news2;; news4) news4;; hagra) request; hagra;; request) request;; *) news3;; esac; crashes; $A logcat -d -v time > "$OUT/logcat.txt"; echo "== elapsed $(( $(date +%s) - T0 ))s"; exit 0;;
 esac
 if [ "${SMOKE:-full}" = short ]; then
   bars

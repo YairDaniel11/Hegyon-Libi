@@ -93,15 +93,16 @@ class PrayerText(ctx: Context) : TextView(ctx) {
             while (p < end) {
                 while (p < end && (s[p] == ' ' || s[p] == '\n')) p++
                 if (p >= end) break
-                from.add(p)
+                val a = p
                 while (p < end && s[p] != ' ' && s[p] != '\n') p++
-                to.add(p)
-                widths.add(width(s, from.last(), p))
+                // a stroke (paseq) alone goes with the word before it: at the beginning of a line it looks like a hole there
+                if (p == a + 1 && (s[a] == '׀' || s[a] == '|' || s[a] == '–' || s[a] == '—') && from.isNotEmpty()) { to[to.size - 1] = p; widths[widths.size - 1] += space + width(s, a, p) }
+                else { from.add(a); to.add(p); widths.add(width(s, a, p)) }
             }
             // inside the passage every place between words is a space, but for the ends of the lines
-            for (k in 1 until from.size) if (s[to[k - 1]] == '\n') out.replace(to[k - 1], to[k - 1] + 1, " ")
+            if (from.isNotEmpty()) for (k in from[0] until to.last()) if (s[k] == '\n') out.replace(k, k + 1, " ")
             val ends = Lines.ends(widths.toFloatArray(), space, room.toFloat())
-            for (e in ends) if (e < from.size) out.replace(to[e - 1], to[e - 1] + 1, "\n")
+            for (e in ends) if (e < from.size) out.replace(from[e] - 1, from[e], "\n")
             start = end + 1
         }
         ours = true
@@ -229,7 +230,7 @@ class PrayerText(ctx: Context) : TextView(ctx) {
         private const val PROSE = 60
 
         /** Room at the sides of every text, in dp: what is around it has less by that much. */
-        const val AIR = 3
+        const val AIR = 4
 
         /** How [type] is written, by the settings of [p]: the same in a prayer and in the settings' sample. */
         fun style(tv: PrayerText, ui: Ui, p: Prefs, type: Char, teamim: Boolean, size: Int = p.fontSize) {
